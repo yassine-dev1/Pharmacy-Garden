@@ -20,6 +20,9 @@ La fiche, la liste numérotée, les filtres 24 h et le passage local après un
 signalement sont décrits dans [le guide des résultats mobiles](docs/mobile-results.md),
 avec les limites du 202, les tests et la procédure sur téléphone.
 
+Le [guide d’import OpenStreetMap](docs/import-real-osm.md) décrit la base séparée
+`pharmacy_real` et la prévisualisation des pharmacies de Casablanca–Mohammédia.
+
 ## Prérequis
 
 ### Signalements dans la base de démonstration

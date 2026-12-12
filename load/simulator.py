@@ -73,13 +73,13 @@ def on_delivery(err, msg):
         print(f"  delivered   key={msg.key().decode()} -> partition {msg.partition()} offset {msg.offset()}")
 
 
-def send(producer, pharmacy_id, payload):
+def send(producer, pharmacy_id, payload, *, delivery_callback=on_delivery):
     # The key decides the partition: same pharmacy -> same partition -> messages stay in order.
     producer.produce(
         TOPIC,
         key=str(pharmacy_id).encode(),
         value=payload if isinstance(payload, bytes) else json.dumps(payload).encode("utf-8"),
-        on_delivery=on_delivery,
+        on_delivery=delivery_callback,
     )
     # produce() only queues the message. poll(0) lets the producer run delivery callbacks.
     producer.poll(0)

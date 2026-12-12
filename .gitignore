@@ -1,6 +1,7 @@
 .vscode/
 .local-backups/
 .local-demo/
+.local-real-data/
 ANALYSE_PROJET.md
 __pycache__/
 *.pyc
