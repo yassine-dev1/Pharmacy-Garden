@@ -89,6 +89,11 @@ export default function HomeScreen() {
               <Text style={styles.featureLinkText}>Afficher la carte de couverture</Text>
             </Pressable>
           </Link>
+          <Link href="/position-buffer" asChild>
+            <Pressable accessibilityRole="button" style={({ pressed }) => [styles.featureLink, pressed && styles.secondaryPressed]}>
+              <Text style={styles.featureLinkText}>Zone autour de moi</Text>
+            </Pressable>
+          </Link>
         </View>
         <Text style={styles.footnote}>Distances à vol d’oiseau · localisation uniquement à votre demande</Text>
       </ScrollView>

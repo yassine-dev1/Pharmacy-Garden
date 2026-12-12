@@ -3,6 +3,7 @@ export type HealthResponse = { status: 'ok' };
 export type NearestFilter = 'open' | '24h';
 export const DEFAULT_NEAREST_LIMIT = 3;
 export const MAX_NEAREST_LIMIT = 10;
+export const MAX_RADIUS_RESULTS = 100;
 
 export type Position = Readonly<{ latitude: number; longitude: number }>;
 
@@ -31,6 +32,7 @@ export type NearestPharmacy = {
 };
 
 export type ConfirmationStatus = 'open' | 'closed';
+export type RadiusResult = { pharmacies: NearestPharmacy[]; total: number; truncated: boolean };
 export type AcceptedConfirmation = { pharmacy_id: number; event_id: string; status: ConfirmationStatus };
 
 export type OpenPharmacy = {

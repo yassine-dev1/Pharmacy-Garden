@@ -1,8 +1,8 @@
 import type {
   ConfirmationStatus, CoverageGeometry, CoverageResponse, HealthResponse, NearestFilter, NearestPharmacy,
-  OpenPharmacy, Position, RecentConfirmation, RouteResponse,
+  OpenPharmacy, Position, RadiusResult, RecentConfirmation, RouteResponse,
 } from './types';
-import { DEFAULT_NEAREST_LIMIT } from './types';
+import { DEFAULT_NEAREST_LIMIT, MAX_RADIUS_RESULTS } from './types';
 
 export const REQUEST_TIMEOUT_MS = 8000;
 export const ROUTE_TIMEOUT_MS = 5000;
@@ -127,6 +127,22 @@ export async function getNearest(position: Position, signal?: AbortSignal, filte
   const body = await requestJson(`/api/pharmacies/nearest?${query.toString()}`, signal);
   if (!Array.isArray(body) || !body.every(isPharmacy)) throw new ApiError('invalid_response');
   return body.slice(0, limit);
+}
+
+export async function getWithinRadius(position: Position, radiusM: number, filter: NearestFilter,
+  limit = MAX_RADIUS_RESULTS, signal?: AbortSignal): Promise<RadiusResult> {
+  const body = await requestJson('/api/pharmacies/within-radius', signal, {
+    body: { lat: position.latitude, lon: position.longitude, radius_m: radiusM, filter, limit },
+    timeout: REQUEST_TIMEOUT_MS,
+  });
+  if (!body || typeof body !== 'object') throw new ApiError('invalid_response');
+  const { pharmacies, total, truncated } = body as Record<string, unknown>;
+  if (!Array.isArray(pharmacies) || pharmacies.length > Math.min(limit, MAX_RADIUS_RESULTS) || !pharmacies.every(isPharmacy)
+    || typeof total !== 'number' || !Number.isSafeInteger(total) || total < pharmacies.length
+    || pharmacies.length !== Math.min(total, limit) || truncated !== (total > pharmacies.length)) {
+    throw new ApiError('invalid_response');
+  }
+  return { pharmacies, total, truncated };
 }
 
 export async function getDrivingRoute(origin: Position, destination: Position, signal?: AbortSignal): Promise<RouteResponse> {
