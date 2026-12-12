@@ -71,6 +71,37 @@ Le délai total peut aussi dépendre de la résolution DNS et du réseau.
 Valider une évolution de ce contrat en équipe, et mettre à jour ce document
 dans la même pull request que les endpoints/types concernés.
 
+## POST /api/pharmacies/within-radius
+
+La page « Zone autour de moi » envoie un corps JSON sans paramètres d’URL.
+
+| Champ | Règle |
+|---|---|
+| `lat`, `lon` | nombres finis, respectivement de −90 à 90 et de −180 à 180, inclus |
+| `radius_m` | nombre fini, de **100 à 200 000 m** (0,1 à 200 km), inclus |
+| `filter` | `open` (défaut) ou `24h` |
+| `limit` | entier de 1 à **100**, défaut **100**. Le mobile demande **50** |
+
+Un HTTP 200 renvoie `{ "pharmacies": [...], "total": N, "truncated": true|false }`.
+Chaque pharmacie reprend exactement les champs de `/nearest`. Le tri est par
+distance à vol d’oiseau, puis par `id` à égalité. `total` compte toutes les
+pharmacies qui correspondent avant la limite. `truncated` indique que le total
+dépasse le nombre renvoyé. Un résultat vide donne `[]`, `0` et `false`.
+
+La [requête](../queries/within_radius.sql) lit exclusivement `v_open_now`.
+`ST_DWithin(geography, geography, radius_m, false)` inclut la frontière et
+utilise la sphère (`use_spheroid = false`). Le tri et `distance_m` utilisent
+`geography <-> geography`, comme `/nearest`. Le cercle natif reçoit le même
+centre et le même rayon en mètres. Le rayon de référence du SDK cartographique
+et son rendu peuvent légèrement différer de PostGIS, notamment au bord.
+
+Corps invalide, champ supplémentaire ou paramètre d’URL : **422** générique.
+Base indisponible : **503** générique. Les réponses portent `Cache-Control:
+no-store`. L’application garde la position et les résultats en mémoire et
+l’API ne journalise ni le corps ni les coordonnées. En déploiement, garder les
+corps HTTP hors des journaux du proxy et de l’observabilité. Utiliser HTTPS hors
+de la démo sur réseau privé.
+
 ## Slice B — confirmations et couverture
 
 Ces endpoints sont montés sur l'API commune et utilisent `v_open_now` pour

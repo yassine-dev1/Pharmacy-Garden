@@ -24,6 +24,7 @@ Pharmacy-Garden/
 │   ├── data-contract.md                  E · Commun — tables, vue et messages
 │   ├── architecture.md                   Socle · Commun — cette référence
 │   ├── api-contract.md                   Présent · Commun — endpoints et JSON convenus
+│   ├── position-buffer.md                Présent · C — rayon, suivi au premier plan et essai sur téléphone
 │   └── demo-realistic.md                 Présent · A avec C — procédures de démo et décisions restantes
 ├── sql/01_... à 07_...                   E · Commun — SQL historiques, inchangés
 │   └── prochains SQL numérotés           Prévu · Slice concernée — évolutions annoncées
@@ -32,6 +33,7 @@ Pharmacy-Garden/
 │   ├── realistic.py                     Présent · A avec C — pilote de démo isolée, OSM et calendrier simulé
 │   └── compose.realistic.yml            Présent · A avec C — PostGIS/Kafka dédiés, sans seed
 ├── queries/nearest.sql                   Présent · Commun, préparé par C — requête API/CLI
+├── queries/within_radius.sql             Présent · C — filtre spatial, tri et comptage
 ├── load/
 │   ├── import_osm.py                     E · A — import des pharmacies OSM
 │   ├── simulator.py                      E · A — producteur/simulateur duty-rota
@@ -55,6 +57,7 @@ Pharmacy-Garden/
 │       ├── confirmation_producer.py      Présent · B — producteur Kafka
 │       ├── coverage.py                   Présent · B — API de couverture
 │       ├── nearest.py                    Présent · C — recherche des trois plus proches
+│       ├── within_radius.py              Présent · C — endpoint de recherche dans un rayon
 │       └── routes.py                     Présent · C — proxy OSRM, validation de zone et limiteur
 ├── mobile/
 │   ├── .env.example                      Socle · Commun — configuration publique d'exemple
@@ -67,6 +70,7 @@ Pharmacy-Garden/
 │       │   ├── index.tsx                 Présent · Commun — accueil, position réelle ou démo explicite
 │       │   ├── result.tsx                Présent · Commun A/B/C — sélection, carte et signalement
 │       │   ├── result-map.tsx            Présent · C — carte interactive depuis la session
+│       │   ├── position-buffer.tsx       Présent · C — route Zone autour de moi
 │       │   ├── status.tsx                Présent · B — état et signalements
 │       │   └── coverage.tsx              Présent · B — écran couverture
 │       ├── api/
@@ -81,6 +85,7 @@ Pharmacy-Garden/
 │       │   ├── useLocation.ts            Présent · Commun, préparé par C — position et erreurs
 │       │   └── useLocation.test.cjs      Présent · Commun, préparé par C — permission/GPS/réglages simulés
 │       ├── features/
+│       │   ├── buffer/                  Présent · C — cercle, suivi, repères et recherche dans le rayon
 │       │   ├── duty/DutyFilters.tsx      Présent · A — sélecteur contrôlé Open now / 24h
 │       │   ├── confirmations/
 │       │   │   ├── ConfirmationPanel.tsx Présent · B — signalement ouvert/fermé
@@ -171,6 +176,16 @@ couches ou de dossiers vides pour anticiper la suite.
   les événements par callbacks ou les actions passées aux composants.
 - `src/app/` contient **seulement les écrans et layouts**. Les modules communs
   n'importent pas les écrans ni les fonctionnalités.
+
+« Zone autour de moi » utilise `features/buffer/` et un hook de suivi séparé.
+Le cercle est dessiné en local. `radiusSearch.ts` reçoit une zone seulement si
+le suivi au premier plan a une mesure valide. Il pilote le POST radius par
+`api/client.ts`. Les résultats, le rayon et les coordonnées restent en mémoire.
+Le corps du POST est la seule transmission de l’origine à l’API. Le chargement
+natif réutilise `components/mapGeometry.ts`. Le filtre commun A et les actions
+externes C sont réutilisés. Le statut ouvert reste dans `v_open_now` et la
+couverture B garde son fonctionnement.
+Voir [le fonctionnement et les essais sur téléphone](position-buffer.md).
 
 Pour la V1, `result.tsx` lit la session de recherche mémorisée par
 `SearchProvider` : de zéro à la limite choisie (de 1 à 10, 3 par défaut), la source et la qualité de localisation,

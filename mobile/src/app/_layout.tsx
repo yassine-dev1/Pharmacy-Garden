@@ -14,6 +14,7 @@ export default function RootLayout() {
         <Stack.Screen name="result-map" options={{ title: 'Carte des résultats' }} />
         <Stack.Screen name="status" options={{ title: 'État des pharmacies' }} />
         <Stack.Screen name="coverage" options={{ title: 'Couverture de garde' }} />
+        <Stack.Screen name="position-buffer" options={{ title: 'Zone autour de moi' }} />
       </Stack>
     </SearchProvider>
   );
