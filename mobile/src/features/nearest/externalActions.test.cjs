@@ -173,3 +173,36 @@ test('Au lancement d’une autre action, effacer immédiatement le message préc
   next.resolve();
   await second;
 });
+
+test('WhatsApp préremplit seulement le nom, l’adresse renseignée et la destination', async () => {
+  const urls = [];
+  const pharmacy = { ...fictive, name: 'Pharmacie Démo & Test', address: '1, rue de démo',
+    origin: { latitude: 34.56789, longitude: -7.11111 } };
+  assert.equal(await createExternalActions(pharmacy, async url => { urls.push(url); }).run('whatsapp'), true);
+  const url = new URL(urls[0]);
+  assert.equal(`${url.protocol}//${url.hostname}`, 'whatsapp://send');
+  const expected = `Pharmacie Démo & Test\n1, rue de démo\nItinéraire Google Maps : ${buildNavigationUrl(pharmacy.latitude, pharmacy.longitude)}`;
+  assert.equal(url.searchParams.get('text'), expected);
+  assert.ok(!expected.includes(pharmacy.phone) && !expected.includes('34.56789'));
+  const blankAddress = createExternalActions({ ...pharmacy, address: '  ' }, async url => { urls.push(url); });
+  assert.equal(await blankAddress.run('whatsapp'), true);
+  assert.equal(new URL(urls[1]).searchParams.get('text').split('\n').length, 2);
+});
+
+test('WhatsApp indisponible : un seul essai, partage système seulement après action explicite', async () => {
+  const opening = deferred(), shares = [];
+  let opens = 0;
+  const actions = createExternalActions({ ...fictive, name: 'Pharmacie Démo' },
+    () => { opens++; return opening.promise; }, async text => { shares.push(text); });
+  const first = actions.run('whatsapp');
+  assert.equal(await actions.run('whatsapp'), false);
+  opening.reject(new Error('private native failure'));
+  assert.equal(await first, false);
+  assert.equal(opens, 1);
+  assert.equal(actions.getSnapshot().error.offerShare, true);
+  assert.equal(actions.getSnapshot().error.value, null);
+  assert.deepEqual(shares, []);
+  assert.equal(await actions.run('share'), true);
+  assert.equal(shares.length, 1);
+  assert.match(shares[0], /^Pharmacie Démo\n/);
+});

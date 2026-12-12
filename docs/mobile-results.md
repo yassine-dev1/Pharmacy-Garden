@@ -50,9 +50,12 @@ gardes multiples, annonce à l'équipe, nouvelle migration numérotée, adaptati
 de la vue/du contrat de données et du contrat API/types/tests. Rien de cela
 n'est implémenté dans ce lot.
 
-## Trois résultats et trajet (C / carte commune)
+## Nombre de résultats et trajet (C / carte commune)
 
-Les résultats gardent le classement à vol d'oiseau de l'API, au maximum trois.
+L’accueil accepte de 1 à 10 pharmacies, avec 3 par défaut. Une saisie invalide
+bloque la recherche avant la localisation. La session conserve la valeur
+validée aux réessais, aux nouvelles recherches et aux relectures après un
+signalement. Les résultats gardent le classement à vol d’oiseau de l’API.
 La liste numérotée ne fabrique aucun résultat manquant. La sélection est une
 action explicite dans la liste ; choisir l'élément déjà sélectionné est sans
 effet. La fiche ne qualifie que le rang 1 de « la plus proche ».
@@ -65,12 +68,26 @@ explicite. AbortController et versions ignorent les anciennes réponses.
 
 `PharmacyMap` garde ses props existantes. `compact`, `pharmacies` (id, name,
 rank, latitude, longitude) et `selectedPharmacyId` sont facultatifs. Sans liste,
-le comportement à une pharmacie est conservé. Avec la liste : origine et trois
-repères numérotés, sélection accentuée, cadrage sur tous les points et le tracé.
-La carte reste non interactive pour laisser défiler la fiche ; le choix se fait
-dans la liste. Son réessai ne relance pas la recherche ou le trajet.
+le comportement à une pharmacie est conservé. Avec la liste, la carte cadre
+l’origine, jusqu’à dix repères numérotés et le tracé de la sélection.
+La fiche garde un aperçu qui laisse défiler la page. **Agrandir la carte** ouvre
+`result-map.tsx`, qui active zoom et déplacement via la prop facultative
+`interactive`. L’écran lit la même session sans coordonnées dans la navigation.
+Sans session, il renvoie à l’accueil avec un message.
+
+**Réessayer la carte** s’affiche après une erreur de rendu ou si le chargement
+dépasse 15 s. La carte reste montée après le délai : si la tentative courante
+réussit ensuite, le bouton disparaît. Un réessai annule les événements des
+anciennes tentatives sans relancer le GPS, la recherche ou le trajet.
+Android attend `onMapLoaded`. Sur Apple Maps, `onMapReady` confirme que la carte
+est prête à être utilisée, sans confirmation de rendu de chaque tuile.
 Ce n'est pas une carte de couverture : `CoverageScreen`, GeoJSON et `/coverage`
 ne sont pas modifiés.
+
+**Partager sur WhatsApp** prépare le nom, l’adresse si renseignée et un lien
+Google Maps vers la pharmacie. Le texte exclut la position de l’utilisateur et
+le téléphone. L’utilisateur choisit le destinataire et envoie lui-même.
+Si l’ouverture directe échoue, **Partager autrement** ouvre le partage système.
 
 ## Signalements et relecture (B / écran commun)
 
@@ -141,10 +158,12 @@ la démo protégée avec ses deux consommateurs et son API, configurés ensemble
 4. Observer « Calcul en cours… » puis la distance routière ; la distance aérienne
    garde sa place. Attendre la fin du calcul, choisir 2 puis 3 : carte, numéro,
    fiche et trajet doivent suivre, sans réaction à un double appui.
-5. Sur une pharmacie fictive, envoyer fermée : suivante immédiate, état transmis,
+5. Vérifier les limites 1, 3 et 10, puis essayer une saisie invalide et vérifier
+   qu’aucune recherche ne démarre. Sur une pharmacie fictive, envoyer fermée : suivante immédiate, état transmis,
    puis relecture ; ne pas lancer d'appel réel. Vérifier aussi le dernier résultat.
-6. Couper le réseau : fiche et actions restent compréhensibles ; tester le repli
-   de carte et son réessai, puis le réessai explicite du trajet.
+6. Agrandir la carte, tester le zoom, le déplacement et le retour à la fiche.
+   Vérifier le chargement lent et le réessai hors réseau. Tester WhatsApp avec
+   et sans l’application installée, sans envoyer de message.
 7. Tester grande police, petit écran et TalkBack : défilement sans texte tronqué,
    choix numérotés, badge et liens de 48 dp. Ouvrir Sources et confidentialité.
 

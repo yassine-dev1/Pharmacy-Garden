@@ -2,6 +2,7 @@ import type {
   ConfirmationStatus, CoverageGeometry, CoverageResponse, HealthResponse, NearestFilter, NearestPharmacy,
   OpenPharmacy, Position, RecentConfirmation, RouteResponse,
 } from './types';
+import { DEFAULT_NEAREST_LIMIT } from './types';
 
 export const REQUEST_TIMEOUT_MS = 8000;
 export const ROUTE_TIMEOUT_MS = 5000;
@@ -117,13 +118,15 @@ function isPharmacy(value: unknown): value is NearestPharmacy {
       && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(row.last_confirmed_at)));
 }
 
-export async function getNearest(position: Position, signal?: AbortSignal, filter: NearestFilter = 'open'): Promise<NearestPharmacy[]> {
+export async function getNearest(position: Position, signal?: AbortSignal, filter: NearestFilter = 'open',
+  limit = DEFAULT_NEAREST_LIMIT): Promise<NearestPharmacy[]> {
   const query = new URLSearchParams({
     lat: String(position.latitude), lon: String(position.longitude), filter,
   });
+  if (limit !== DEFAULT_NEAREST_LIMIT) query.set('limit', String(limit));
   const body = await requestJson(`/api/pharmacies/nearest?${query.toString()}`, signal);
   if (!Array.isArray(body) || !body.every(isPharmacy)) throw new ApiError('invalid_response');
-  return body.slice(0, 3);
+  return body.slice(0, limit);
 }
 
 export async function getDrivingRoute(origin: Position, destination: Position, signal?: AbortSignal): Promise<RouteResponse> {

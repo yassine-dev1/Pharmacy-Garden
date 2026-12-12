@@ -1,10 +1,11 @@
 import type { NearestPharmacy } from '../../api/types';
 
-type Destination = Pick<NearestPharmacy, 'phone' | 'latitude' | 'longitude'>;
-export type ExternalAction = 'call' | 'navigate';
+type Destination = Pick<NearestPharmacy, 'phone' | 'latitude' | 'longitude'>
+  & Partial<Pick<NearestPharmacy, 'name' | 'address'>>;
+export type ExternalAction = 'call' | 'navigate' | 'whatsapp' | 'share';
 export type ActionState = {
   pending: ExternalAction | null;
-  error: { message: string; value: string | null } | null;
+  error: { message: string; value: string | null; offerShare?: boolean } | null;
 };
 
 /** Only dialable digits and an optional leading +; never USSD, extensions or URI parameters. */
@@ -28,6 +29,18 @@ async function nativeOpenUrl(url: string): Promise<void> {
   await Linking.openURL(url);
 }
 
+export function buildShareText(destination: Destination): string | null {
+  const url = buildNavigationUrl(destination.latitude, destination.longitude);
+  if (!url || !destination.name?.trim()) return null;
+  return [destination.name.trim(), destination.address?.trim(), `Itinéraire Google Maps : ${url}`]
+    .filter(Boolean).join('\n');
+}
+
+async function nativeShare(message: string): Promise<void> {
+  const { Share } = await import('react-native');
+  await Share.share({ message });
+}
+
 export const ROUTE_ATTRIBUTION = {
   osm: 'https://www.openstreetmap.org/copyright',
   osrm: 'https://project-osrm.org/',
@@ -40,10 +53,11 @@ export async function openAttribution(kind: keyof typeof ROUTE_ATTRIBUTION, open
 }
 
 /** Per-result state. Injectable opener keeps tests independent of the device. */
-export function createExternalActions(destination: Destination, openUrl = nativeOpenUrl) {
+export function createExternalActions(destination: Destination, openUrl = nativeOpenUrl, share = nativeShare) {
   const phone = destination.phone?.trim() || null;
   const callUrl = buildCallUrl(phone);
   const navigationUrl = buildNavigationUrl(destination.latitude, destination.longitude);
+  const shareText = buildShareText(destination);
   let state: ActionState = { pending: null, error: null };
   let attempt = 0;
   const listeners = new Set<() => void>();
@@ -61,15 +75,28 @@ export function createExternalActions(destination: Destination, openUrl = native
     async run(action: ExternalAction): Promise<boolean> {
       if (state.pending || (action === 'call' && !phone)) return false;
       const token = ++attempt;
+      const sharing = action === 'whatsapp' || action === 'share';
       const url = action === 'call' ? callUrl : navigationUrl;
       publish({ pending: action, error: null });
       try {
-        if (!url) throw new Error('Invalid action target');
-        await openUrl(url);
+        if (sharing) {
+          if (!shareText) throw new Error('Invalid share target');
+          if (action === 'whatsapp') await openUrl(`whatsapp://send?text=${encodeURIComponent(shareText)}`);
+          else await share(shareText);
+        } else {
+          if (!url) throw new Error('Invalid action target');
+          await openUrl(url);
+        }
         return token === attempt;
       } catch {
         if (token === attempt) {
-          publish({ pending: action, error: {
+          publish({ pending: action, error: sharing ? {
+            message: !shareText ? 'Impossible de préparer le partage de cette pharmacie.'
+              : action === 'whatsapp' ? 'Impossible d’ouvrir WhatsApp. Vous pouvez utiliser le partage système.'
+                : 'Le partage système n’a pas pu s’ouvrir. Vous pouvez réessayer.',
+            value: null,
+            offerShare: Boolean(shareText),
+          } : {
             message: action === 'call'
               ? 'Impossible d’ouvrir le composeur. Vous pouvez sélectionner et copier ce numéro.'
               : navigationUrl

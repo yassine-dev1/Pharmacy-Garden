@@ -101,7 +101,7 @@ one active window lasts exactly 24 hours. Confirmation fields describe only the
 
 | Feature | How it uses the view |
 |---|---|
-| Nearest pharmacy (Slice C) | `SELECT ... FROM v_open_now ORDER BY geom <-> <user point> LIMIT 3` |
+| Nearest pharmacy (Slice C) | `SELECT ... FROM v_open_now ORDER BY geom <-> <user point> LIMIT <limit>` (API par défaut : 3) |
 | Filter "Open now" | no filter: the whole view |
 | Filter "24h" | `SELECT ... FROM v_open_now WHERE has_active_24h_duty` |
 | Coverage map (Slice B) | the pharmacies in the view are the "on-duty" ones |

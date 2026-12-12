@@ -65,6 +65,10 @@ export default function ResultScreen() {
               lockedUntil={Math.max(state.selectionReadyAt, state.route.retryAt ?? 0)} />
             <PharmacyMap origin={state.origin} pharmacy={first} pharmacyName={first.name} source={state.source}
               routeCoordinates={routeCoordinates} pharmacies={mapPharmacies} selectedPharmacyId={state.selectedId} compact />
+            <Pressable accessibilityRole="button" onPress={() => router.navigate('/result-map')}
+              style={({ pressed }) => [styles.secondaryButton, pressed && styles.secondaryPressed]}>
+              <Text style={styles.secondaryText}>Agrandir la carte</Text>
+            </Pressable>
             <SourceCredits />
             <ConfirmationPanel key={`${state.searchId}:${first.id}`} pharmacyId={first.id} onAccepted={acceptedConfirmation} />
           </>
