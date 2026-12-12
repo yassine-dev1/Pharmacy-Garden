@@ -66,13 +66,14 @@ Pharmacy-Garden/
 │       │   ├── _layout.tsx               Socle · Commun — navigation et providers
 │       │   ├── index.tsx                 Présent · Commun — accueil, position réelle ou démo explicite
 │       │   ├── result.tsx                Présent · Commun A/B/C — sélection, carte et signalement
+│       │   ├── result-map.tsx            Présent · C — carte interactive depuis la session
 │       │   ├── status.tsx                Présent · B — état et signalements
 │       │   └── coverage.tsx              Présent · B — écran couverture
 │       ├── api/
 │       │   ├── client.ts                 Socle · Commun — HTTP, EXPO_PUBLIC_API_URL
 │       │   └── types.ts                  Présent · Commun, préparé par C — types des réponses API
 │       ├── components/
-│       │   ├── PharmacyMap.tsx           Présent · Commun — aperçu simple ou trois repères facultatifs
+│       │   ├── PharmacyMap.tsx           Présent · Commun — aperçu, repères multiples et mode interactif facultatif
 │       │   ├── DutyBadge.tsx             Présent · Commun A/C — garde active de 24 h
 │       │   ├── mapGeometry.ts            Présent · Commun — cadrage et cycle de chargement de carte
 │       │   └── mapGeometry.test.cjs      Présent · Commun — coordonnées, cadrage, délai et nouvel essai
@@ -95,7 +96,8 @@ Pharmacy-Garden/
 │       │       ├── useNearest.ts         Présent · C — accès à la session de recherche
 │       │       ├── PharmacyCard.tsx      Présent · C — fiche sélectionnée et badge
 │       │       ├── DistanceSummary.tsx   Présent · C — distance routière distincte de la distance aérienne
-│       │       ├── NearestList.tsx       Présent · C — trois résultats et sélection explicite
+│       │       ├── NearestList.tsx       Présent · C — résultats numérotés et sélection explicite
+│       │       ├── searchLimit.ts        Présent · C — validation du nombre de pharmacies
 │       │       ├── SourcesPrivacy.tsx    Présent · C — crédits visibles et détail repliable
 │       │       ├── results*.test.cjs     Présent · Commun A/B/C — états, accessibilité et confidentialité
 │       │       ├── LocationSummary.tsx   Présent · C — source et qualité de la position
@@ -103,7 +105,7 @@ Pharmacy-Garden/
 │       │       ├── RouteDetails.tsx      Présent · C — état trajet, réessai explicite, attributions
 │       │       ├── routeFormatting.ts   Présent · C — distances et minutes, sans calcul de vitesse
 │       │       ├── route.test.cjs        Présent · C — appels trajet entièrement simulés
-│       │       ├── externalActions.ts   Présent · C — composeur et itinéraire externe ; partage prévu
+│       │       ├── externalActions.ts   Présent · C — composeur, itinéraire externe et partage
 │       │       └── externalActions.test.cjs Présent · C — URL et ouvertures simulées, aucun appel réel
 │       ├── i18n.ts                       Prévu · Commun, préparé par C — langue et RTL
 │       ├── locales/fr.json, ar.json      Prévu · Commun, préparé par C — traductions
@@ -171,7 +173,7 @@ couches ou de dossiers vides pour anticiper la suite.
   n'importent pas les écrans ni les fonctionnalités.
 
 Pour la V1, `result.tsx` lit la session de recherche mémorisée par
-`SearchProvider` : au plus trois résultats, la source et la qualité de localisation,
+`SearchProvider` : de zéro à la limite choisie (de 1 à 10, 3 par défaut), la source et la qualité de localisation,
 et depuis c2 `origin`, la position de la recherche réussie, uniquement en mémoire.
 b2 affiche seulement le premier résultat ; la position actuelle est obtenue au
 clic avec le hook commun `useLocation`, sans position ancienne de secours. La
@@ -188,7 +190,7 @@ ne reçoit les coordonnées réelles. Le GET nearest les transporte dans l'URL :
 n'est pas chiffré ; lancer l'API avec `--no-access-log` et contrôler les éventuels
 logs externes avant un test réel. Voir le protocole du README.
 La session mémorise selectedId et propose une sélection explicite parmi les
-trois résultats. Après un closed accepté, l'écran passe localement à la suivante
+résultats. Après un closed accepté, l'écran passe localement à la suivante
 sans certifier l'écriture asynchrone en base. Sans session, revenir à l'accueil ;
 liste vide, proposer une nouvelle recherche sans la présenter comme une erreur.
 Toute nouvelle recherche efface l'ancien résultat ; un échec le laisse effacé.
@@ -211,6 +213,9 @@ d'erreur. L'état est propre à chaque résultat ; après retour de l'applicatio
 externe, il libère l'ouverture en attente. Une nouvelle action ignore les réponses
 tardives des ouvertures précédentes. Aucune
 permission d'appel direct ou nouvelle dépendance n'est requise.
+Le partage réutilise le lien de destination, avec le nom et l’adresse si elle
+existe. `externalActions.ts` ouvre WhatsApp directement ou propose le partage
+système via la fiche en cas d’échec.
 
 `result.tsx` assemble la fiche et le composant partagé `PharmacyMap.tsx`.
 La carte reçoit des positions/libellés par props, sans importer `nearest/` ou
@@ -219,11 +224,14 @@ Repères et légende distinguent réel et démo. Sans prop `routeCoordinates`, l
 liaison à vol d'oiseau et les props c2 restent compatibles avec A. c3 fournit
 facultativement les points d'un tracé routier validé ; le cadrage inclut tous
 ces points, avec conversion GeoJSON longitude/latitude vers latitude/longitude.
-L'aperçu non interactif laisse défiler la fiche. La géométrie valide les données
+L’aperçu non interactif laisse défiler la fiche. `result-map.tsx` active le mode
+interactif facultatif à partir de la session, sans coordonnées dans les paramètres
+de navigation et sans déclencher un trajet supplémentaire. La géométrie valide les données
 et cadre les deux points ; valeurs absentes/invalides, points identiques ou
 limites polaires affichent un repli. Son cycle de chargement est indépendant :
 délai, erreur et Réessayer ne relancent ni recherche ni GPS. Les événements d'un
-ancien essai sont ignorés. Le README explique la limite du signal de chargement
+ancien essai sont ignorés. Une carte qui finit par se charger après le délai
+revient à l’état prêt tant que sa tentative reste la même. Le README explique la limite du signal de chargement
 Apple Maps. Le bouton Naviguer ne transmet toujours que la destination pharmacie.
 
 Le mobile appelle notre POST `/api/routes/driving`, jamais le service OSRM
@@ -266,19 +274,20 @@ Les ajouts présents sont :
   booléen actif fourni par l'API, pas une propriété permanente de la pharmacie.
 - `mobile/src/features/nearest/DistanceSummary.tsx`, `SourcesPrivacy.tsx`,
   `NearestList.tsx` : C, présentation distincte des distances, crédits visibles
-  et détail repliable, liste sélectionnable de trois résultats maximum.
+  et détail repliable, liste sélectionnable selon la limite validée.
 - `mobile/src/features/confirmations/confirmationActions.ts` : B, verrou immédiat
   et résultat asynchrone du POST. `ConfirmationPanel` expose un callback facultatif
   en types communs. Seul l'écran relie B à la session C.
 - Les trois nouveaux tests `resultsPresentation.test.cjs`, `resultsSession.test.cjs`
   et `resultsAccessibility.test.cjs` complètent les suites historiques intactes.
 
-`PharmacyMap` conserve son ancien usage. Les props facultatives compact,
-pharmacies et selectedPharmacyId ajoutent le cadrage/repères multiples sans
-importer une fonctionnalité ni ajouter une interaction de défilement native.
+`PharmacyMap` conserve son ancien usage. Les props facultatives `compact`,
+`pharmacies`, `selectedPharmacyId` et `interactive` règlent l’aperçu ou le plein
+écran sans importer de fonctionnalité.
 Les couleurs restent dans theme.ts, les filtres open/24h utilisent le paramètre
 HTTP existant et toute décision open-now reste dans v_open_now. Aucun changement
-de la carte de couverture B ni des contrats PostgreSQL/Kafka/API.
+de la carte de couverture B ni des contrats PostgreSQL/Kafka. Le paramètre
+`limit` et les erreurs de validation nearest sont décrits dans `api-contract.md`.
 
 Le benchmark `benchmarks/nearest.py` réutilise `tests/nearest_environment.py`
 sans le modifier. Il crée un projet PostGIS tmpfs possédé, ignore la configuration

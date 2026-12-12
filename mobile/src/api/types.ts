@@ -1,6 +1,8 @@
 /** Formats HTTP communs, alignés sur docs/api-contract.md. */
 export type HealthResponse = { status: 'ok' };
 export type NearestFilter = 'open' | '24h';
+export const DEFAULT_NEAREST_LIMIT = 3;
+export const MAX_NEAREST_LIMIT = 10;
 
 export type Position = Readonly<{ latitude: number; longitude: number }>;
 

@@ -12,6 +12,7 @@ type Props = {
   source: 'current' | 'demo';
   routeCoordinates?: readonly Position[];
   compact?: boolean;
+  interactive?: boolean;
   pharmacies?: readonly (Position & { id: number; name: string; rank: number })[];
   selectedPharmacyId?: number | null;
 };
@@ -24,35 +25,36 @@ class MapBoundary extends Component<{ children: ReactNode; onFailure(): void }, 
   render() { return this.state.failed ? null : this.props.children; }
 }
 
-/** Shared, non-interactive preview. Knows neither nearest sessions nor confirmations. */
+/** Shared map. Previews leave scroll gestures to their parent. */
 export function PharmacyMap({ origin, pharmacy, pharmacyName, source, routeCoordinates, compact = false,
-  pharmacies, selectedPharmacyId }: Props) {
-  const [width, setWidth] = useState(320);
-  const geometry = getMapGeometry(origin, pharmacy, width, 240, routeCoordinates, pharmacies);
-  const controller = useMemo(() => createMapLoadController(),
-    [origin?.latitude, origin?.longitude, pharmacy?.latitude, pharmacy?.longitude, source, pharmacyName, routeCoordinates, pharmacies]);
+  pharmacies, selectedPharmacyId, interactive = false }: Props) {
+  const [viewport, setViewport] = useState<{ width: number; height: number } | null>(null);
+  const geometry = getMapGeometry(origin, pharmacy, viewport?.width, viewport?.height, routeCoordinates, pharmacies);
+  const canLoad = geometry.ok && (!interactive || viewport !== null);
+  const controller = useMemo(() => createMapLoadController(), []);
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   const [native, setNative] = useState<{ maps: Maps; attempt: number; controller: typeof controller } | null>(null);
 
   useEffect(() => {
-    if (geometry.ok) controller.retry();
+    if (canLoad) controller.retry();
     return () => controller.stop();
-  }, [controller, geometry.ok]);
+  }, [controller, canLoad]);
   useEffect(() => {
-    if (state.attempt === 0 || !geometry.ok) return;
+    if (state.attempt === 0 || !canLoad) return;
     let active = true;
     void import('react-native-maps').then(maps => {
       if (active && controller.accepts(state.attempt)) setNative({ maps, attempt: state.attempt, controller });
     }).catch(() => { if (active) controller.fail(state.attempt); });
     return () => { active = false; };
-  }, [controller, state.attempt, geometry.ok]);
+  }, [controller, state.attempt, canLoad]);
 
   const module = native?.controller === controller && native.attempt === state.attempt ? native.maps : null;
   const fallback = !geometry.ok || state.status === 'error';
+  const showRetry = geometry.ok && (state.status === 'error' || state.status === 'timed_out');
   const { title: userLabel, color: userColor } = getPositionMarker(source);
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, interactive && styles.interactiveCard]}>
       <Text accessibilityRole="header" style={styles.title}>{routeCoordinates ? 'Carte · trajet en voiture' : 'Carte · à vol d’oiseau'}</Text>
       <Text style={[styles.legend, { color: userColor }]}>{userLabel}</Text>
       <Text style={styles.legend}>Pharmacie : {pharmacyName}</Text>
@@ -61,12 +63,17 @@ export function PharmacyMap({ origin, pharmacy, pharmacyName, source, routeCoord
           {!geometry.ok ? geometry.message : 'La carte n’a pas pu être chargée. La fiche et ses boutons restent disponibles.'}
         </Text>
       ) : (
-        <View style={styles.frame} pointerEvents="none"
-          onLayout={event => setWidth(event.nativeEvent.layout.width)}>
+        <View style={interactive ? styles.interactiveFrame : styles.frame} pointerEvents={interactive ? 'auto' : 'none'}
+          onLayout={event => {
+            const { width, height } = event.nativeEvent.layout;
+            if (width > 0 && height > 0) setViewport(previous =>
+              previous?.width === width && previous.height === height ? previous : { width, height });
+          }}>
           {module ? (
             <MapBoundary key={state.attempt} onFailure={() => controller.fail(state.attempt)}>
-              <module.default style={StyleSheet.absoluteFill} region={geometry.region}
-                scrollEnabled={false} zoomEnabled={false} zoomTapEnabled={false}
+              <module.default style={StyleSheet.absoluteFill}
+                {...(interactive ? { initialRegion: geometry.region } : { region: geometry.region })}
+                scrollEnabled={interactive} zoomEnabled={interactive} zoomTapEnabled={interactive}
                 rotateEnabled={false} pitchEnabled={false} toolbarEnabled={false}
                 showsUserLocation={false} showsMyLocationButton={false}
                 onMapLoaded={() => controller.loaded(state.attempt)}
@@ -94,14 +101,16 @@ export function PharmacyMap({ origin, pharmacy, pharmacyName, source, routeCoord
           ) : null}
         </View>
       )}
-      {geometry.ok ? (
+      {state.status === 'timed_out' && geometry.ok ? (
+        <Text accessibilityRole="alert" style={[styles.body, styles.errorText]}>
+          La carte tarde à se charger. La fiche et ses boutons restent disponibles.
+        </Text>
+      ) : null}
+      {showRetry ? (
         <Pressable accessibilityRole="button" onPress={controller.retry}
           style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
           <Text style={styles.buttonText}>Réessayer la carte</Text>
         </Pressable>
-      ) : null}
-      {!compact && !fallback && state.status === 'ready' ? (
-        <Text style={styles.caption}>Si le fond reste vide, utilisez « Réessayer la carte ». La fiche reste disponible.</Text>
       ) : null}
       {!compact ? <Text style={styles.caption}>{routeCoordinates ? 'Tracé routier. Aperçu non interactif.' : 'Liaison directe, sans itinéraire routier. Aperçu non interactif.'}</Text> : null}
     </View>
@@ -110,12 +119,14 @@ export function PharmacyMap({ origin, pharmacy, pharmacyName, source, routeCoord
 
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, padding: spacing.xl, borderRadius: radii.card, gap: spacing.md },
+  interactiveCard: { flex: 1, padding: spacing.md },
   title: { ...typography.section, color: colors.text },
   legend: { ...typography.label, color: colors.primary },
   body: { ...typography.small, color: colors.secondaryText },
   errorText: { color: colors.error },
   caption: { ...typography.caption, color: colors.secondaryText },
   frame: { height: 240, overflow: 'hidden', borderRadius: radii.control, backgroundColor: colors.mapBackground },
+  interactiveFrame: { flex: 1, overflow: 'hidden', borderRadius: radii.control, backgroundColor: colors.mapBackground },
   loading: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0,
     alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.md,
     backgroundColor: colors.mapBackground },

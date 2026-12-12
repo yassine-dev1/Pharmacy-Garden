@@ -5,8 +5,9 @@ les trois slices. L'API propose `GET /health`, la recherche nearest et les traje
 de la Slice C, ainsi que les confirmations et la couverture de la Slice B. Le
 mobile recherche depuis la position actuelle, demandée au clic,
 ou depuis une position de démo choisie explicitement. Il propose les filtres
-Open now / Garde 24 h et conserve jusqu'à trois résultats sélectionnables en mémoire. c1 ajoute l'ouverture
-du composeur et d'un itinéraire externe Google Maps ; c2 ajoute une carte d'aperçu
+Open now / Garde 24 h et conserve jusqu’à la limite choisie (1 à 10, 3 par
+défaut) en mémoire. La fiche propose le composeur, l’itinéraire externe Google
+Maps et le partage WhatsApp. Elle affiche aussi une carte d’aperçu
 avec la liaison à vol d'oiseau entre la position de recherche et la pharmacie.
 c3 calcule séparément un trajet voiture OSRM et garde cette liaison en repli.
 Le contrôle `/health` ne vérifie ni PostgreSQL ni Kafka et ne nécessite pas Docker.
@@ -428,21 +429,20 @@ le petit arc autour de ±180° pour les longitudes. Les dimensions réelles du c
 participent au calcul. Position absente/invalide, positions identiques ou limites
 de projection aux pôles : message de repli sans tentative de rendu natif.
 
-La carte est un aperçu **non interactif** : gestes de déplacement, rotation et
-zoom désactivés, touches laissées au défilement de la fiche. Elle ne déclenche
+La fiche affiche un aperçu **non interactif** qui laisse défiler la page.
+**Agrandir la carte** ouvre une carte interactive avec déplacement et zoom.
+La carte ne déclenche
 pas de permission ni de nouvelle localisation (`showsUserLocation=false`).
 Elle utilise les fonds Google sur Android et Apple Maps sur iOS : Internet et
 les services du fournisseur restent nécessaires. Le SDK peut recevoir la zone
 affichée et gérer son cache de tuiles ; l'application ne persiste pas les coordonnées.
 
-Un import/rendu JavaScript en échec ou un chargement dépassant **15 secondes**
-affiche un repli. **Réessayer la carte** remonte seulement la carte avec la même
-position et le même résultat, sans nouvelle recherche API/GPS. La fiche et ses
-boutons restent indépendants. Android attend `onMapLoaded` (tuiles rendues).
-Apple Maps ne fournit pas cet événement dans cette version : `onMapReady` sert
-de signal disponible, sans garantir le chargement de toutes les tuiles. Le bouton
-reste donc visible même après ce signal, pour un fond resté vide. Une erreur
-native fatale ne peut pas être récupérée par une frontière d'erreur React.
+**Réessayer la carte** apparaît après un échec de rendu ou après **15 secondes**
+sans signal de chargement. Il remonte seulement la carte, sans GPS, API nearest
+ni OSRM. Au-delà du délai, un succès tardif de la tentative en cours masque
+le bouton. Android attend `onMapLoaded` (tuiles rendues). Apple Maps utilise
+`onMapReady`, qui confirme l’initialisation et peut précéder le rendu des tuiles.
+Une erreur native fatale dépasse le mécanisme de repli React.
 
 ### Confidentialité et test modifié
 

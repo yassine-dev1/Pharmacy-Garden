@@ -66,6 +66,25 @@ class ValidationTests(unittest.TestCase):
             with self.subTest(filter=value):
                 self.assertEqual(self.client.get(URL, params={**POSITION, "filter": value}).status_code, 422)
 
+    def test_invalid_limit_is_generic_and_does_not_query_db(self):
+        with patch("backend.features.nearest.connect_readonly") as connect:
+            for value in ("", "texte", "0", "11", "-1", "2.5", "3.0", "100"):
+                with self.subTest(limit=value):
+                    response = self.client.get(URL, params={**POSITION, "limit": value})
+                    self.assertEqual(response.status_code, 422)
+                    self.assertEqual(response.json(), {"detail": "Paramètres de recherche invalides."})
+            connect.assert_not_called()
+
+    def test_valid_limit_reaches_parameterized_query(self):
+        with patch("backend.features.nearest.connect_readonly") as connect:
+            cursor = connect.return_value.__enter__.return_value.execute
+            cursor.return_value.fetchall.return_value = []
+            for value in (None, 1, 3, 10):
+                with self.subTest(limit=value):
+                    params = POSITION if value is None else {**POSITION, "limit": value}
+                    self.assertEqual(self.client.get(URL, params=params).status_code, 200)
+                    self.assertEqual(cursor.call_args.args[1]["limit"], 3 if value is None else value)
+
     def test_missing_database_configuration_and_health(self):
         response = self.client.get(URL, params=POSITION)
         self.assertEqual(response.status_code, 503)
@@ -149,8 +168,24 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(rows[0]["latitude"], 33.6)
         self.assertEqual(rows[0]["longitude"], -7.62)
 
-    def test_limit_is_always_three(self):
-        self.assertEqual(len(self.get(limit=100)), 3)
+    def test_limit_bounds_and_order(self):
+        self.env.conn.execute("""
+            INSERT INTO pharmacies (id, name, address, geom)
+            SELECT i, 'Pharmacie fictive ' || i, '',
+                   ST_SetSRID(ST_MakePoint(-7.62, 33.60 + i * 0.01), 4326)::geography
+            FROM generate_series(5, 14) AS i
+            """)
+        self.env.conn.execute("""
+            INSERT INTO duty_rota (pharmacy_id, starts_at, ends_at, source)
+            SELECT i, now() - interval '1 hour', now() + interval '23 hours', 'simulator'
+            FROM generate_series(5, 14) AS i
+            """)
+        for filter_name in ("open", "24h"):
+            rows = self.get(limit=10, filter=filter_name)
+            self.assertEqual(len(rows), 10)
+            self.assertEqual(self.get(limit=1, filter=filter_name), rows[:1])
+            self.assertEqual(self.get(filter=filter_name), rows[:3])
+            self.assertEqual(self.get(limit=3, filter=filter_name), rows[:3])
 
     def test_filter_24h(self):
         rows = self.get(filter="24h")

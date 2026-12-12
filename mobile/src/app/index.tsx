@@ -1,22 +1,32 @@
-import { useCallback, useRef } from 'react';
-import { Link, useFocusEffect, useRouter } from 'expo-router';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { Link, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useNearest } from '../features/nearest/useNearest';
 import { LocationSummary } from '../features/nearest/LocationSummary';
 import { colors, radii, spacing, typography } from '../theme';
 import { DutyFilters } from '../features/duty/DutyFilters';
+import { parseSearchLimit, SEARCH_LIMIT_ERROR } from '../features/nearest/searchLimit';
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { state, search, searchDemo, setFilter } = useNearest();
+  const { notice } = useLocalSearchParams<{ notice?: string }>();
+  const { state, search, searchDemo, setFilter, setLimit } = useNearest();
+  const [limitText, setLimitText] = useState(() => String(state.limit));
+  const [limitInvalid, setLimitInvalid] = useState(false);
   const navigating = useRef(false);
   const loading = state.status === 'loading' || state.status === 'locating' || state.settingsOpening;
   useFocusEffect(useCallback(() => { navigating.current = false; }, []));
 
   function findNearest(source: 'current' | 'demo') {
     if (navigating.current || loading) return;
+    const limit = parseSearchLimit(limitText);
+    if (limit === null) {
+      setLimitInvalid(true);
+      return;
+    }
+    if (!setLimit(limit)) return;
     navigating.current = true;
     if (!(source === 'demo' ? searchDemo() : search())) {
       navigating.current = false;
@@ -28,12 +38,27 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom', 'left', 'right']}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.eyebrow}>UNE PHARMACIE OUVERTE</Text>
         <Text accessibilityRole="header" style={styles.title}>Trouvez la plus proche.</Text>
+        {notice === 'map-session-expired' ? (
+          <Text accessibilityRole="alert" style={styles.description}>
+            La carte n’a plus de résultats en mémoire. Lancez une nouvelle recherche pour l’afficher.
+          </Text>
+        ) : null}
         <Text style={styles.description}>Recherchez une pharmacie ouverte autour de votre position actuelle.</Text>
         <LocationSummary location={null} />
         <DutyFilters value={state.filter} onChange={setFilter} disabled={loading} />
+        <View style={styles.limitGroup}>
+          <Text style={styles.limitLabel}>Nombre de pharmacies (1 à 10)</Text>
+          <TextInput accessibilityLabel="Nombre de pharmacies, de 1 à 10" inputMode="numeric"
+            editable={!loading} accessibilityState={{ disabled: loading }} value={limitText}
+            onChangeText={value => { setLimitText(value); setLimitInvalid(false); }}
+            style={[styles.limitInput, loading && styles.buttonDisabled, limitInvalid && styles.limitInvalid]} />
+          {limitInvalid ? (
+            <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.limitError}>{SEARCH_LIMIT_ERROR}</Text>
+          ) : null}
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ disabled: loading, busy: loading }}
@@ -78,6 +103,12 @@ const styles = StyleSheet.create({
   eyebrow: { ...typography.eyebrow, color: colors.secondaryText },
   title: { ...typography.display, color: colors.text },
   description: { ...typography.body, color: colors.secondaryText },
+  limitGroup: { gap: spacing.xs },
+  limitLabel: { ...typography.label, color: colors.secondaryText },
+  limitInput: { ...typography.body, minHeight: 48, minWidth: 48, padding: spacing.md, borderWidth: 1,
+    borderRadius: radii.control, borderColor: colors.primary, backgroundColor: colors.surface, color: colors.text },
+  limitInvalid: { borderColor: colors.error },
+  limitError: { ...typography.small, color: colors.error, backgroundColor: colors.errorSurface, padding: spacing.sm },
   button: { minHeight: 56, borderRadius: radii.control, backgroundColor: colors.primary,
     alignItems: 'center', justifyContent: 'center', padding: spacing.lg, gap: spacing.sm },
   buttonPressed: { backgroundColor: colors.primaryPressed },

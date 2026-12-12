@@ -18,7 +18,7 @@ export function NearestList({ pharmacies, selectedId, onSelect, busy, lockedUnti
   }, [lockedUntil]);
   const locked = busy || lockedUntil > now;
   return <View style={styles.list}>
-    <Text accessibilityRole="header" style={styles.title}>Les 3 plus proches</Text>
+    <Text accessibilityRole="header" style={styles.title}>Les pharmacies les plus proches</Text>
     <Text style={styles.caption}>Classement à vol d’oiseau</Text>
     {pharmacies.map((pharmacy, index) => {
       const selected = pharmacy.id === selectedId;

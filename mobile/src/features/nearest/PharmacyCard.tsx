@@ -56,10 +56,27 @@ export function PharmacyCard({ pharmacy, route, routeStatus, isDemo = false, ran
           <Text style={[styles.secondaryText, busy && styles.disabledText]}>{state.pending === 'navigate' ? 'Ouverture…' : 'Naviguer'}</Text>
         </Pressable>
       </View>
+      <Pressable accessibilityRole="button" disabled={busy}
+        accessibilityState={{ disabled: busy, busy: state.pending === 'whatsapp' }}
+        onPress={() => { void actions.run('whatsapp'); }}
+        style={({ pressed }) => [styles.button, styles.shareButton, styles.secondaryButton,
+          pressed && styles.secondaryPressed, busy && styles.buttonDisabled]}>
+        <Text style={[styles.secondaryText, busy && styles.disabledText]}>
+          {state.pending === 'whatsapp' ? 'Ouverture…' : 'Partager sur WhatsApp'}
+        </Text>
+      </Pressable>
       {state.error ? (
         <View style={styles.feedback} accessibilityLiveRegion="polite">
           <Text accessibilityRole="alert" style={[styles.value, styles.errorText]}>{state.error.message}</Text>
           {state.error.value ? <Text selectable style={[styles.value, styles.errorText]}>{state.error.value}</Text> : null}
+          {state.error.offerShare ? (
+            <Pressable accessibilityRole="button" disabled={busy} accessibilityState={{ disabled: busy }}
+              onPress={() => { void actions.run('share'); }}
+              style={({ pressed }) => [styles.button, styles.shareButton, styles.secondaryButton,
+                pressed && styles.secondaryPressed, busy && styles.buttonDisabled]}>
+              <Text style={[styles.secondaryText, busy && styles.disabledText]}>Partager autrement</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -82,6 +99,7 @@ const styles = StyleSheet.create({
   buttonPressed: { backgroundColor: colors.primaryPressed },
   buttonText: { ...typography.action, color: colors.surface, textAlign: 'center', flexShrink: 1, maxWidth: '100%' },
   secondaryButton: { backgroundColor: colors.surface },
+  shareButton: { flexGrow: 0, flexBasis: 'auto' },
   secondaryPressed: { backgroundColor: colors.primarySoft },
   secondaryText: { ...typography.action, color: colors.primary, textAlign: 'center', flexShrink: 1, maxWidth: '100%' },
   buttonDisabled: { backgroundColor: colors.disabledBackground, borderColor: colors.disabledText },

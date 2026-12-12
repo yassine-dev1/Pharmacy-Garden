@@ -83,7 +83,7 @@ export function positionsFromGeoJson(coordinates: readonly (readonly [number, nu
   return coordinates.map(([longitude, latitude]) => ({ latitude, longitude }));
 }
 
-type LoadState = { status: 'loading' | 'ready' | 'error'; attempt: number };
+type LoadState = { status: 'loading' | 'ready' | 'timed_out' | 'error'; attempt: number };
 type Clock = { setTimeout(callback: () => void, delay: number): unknown; clearTimeout(handle: unknown): void };
 const clock: Clock = {
   setTimeout: (callback, delay) => setTimeout(callback, delay),
@@ -110,15 +110,21 @@ export function createMapLoadController(timer: Clock = clock) {
     clear();
     const attempt = ++sequence;
     publish({ status: 'loading', attempt });
-    timeout = timer.setTimeout(() => { if (state.status === 'loading') fail(attempt); }, MAP_LOAD_TIMEOUT_MS);
+    timeout = timer.setTimeout(() => {
+      if (attempt !== sequence || state.status !== 'loading') return;
+      clear();
+      publish({ status: 'timed_out', attempt });
+    }, MAP_LOAD_TIMEOUT_MS);
   }
+  const accepts = (attempt: number) => attempt === sequence
+    && (state.status === 'loading' || state.status === 'timed_out');
   return {
     getSnapshot: () => state,
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     retry, fail,
-    accepts: (attempt: number) => attempt === sequence && state.status === 'loading',
+    accepts,
     loaded(attempt: number) {
-      if (attempt !== sequence || state.status !== 'loading') return;
+      if (!accepts(attempt)) return;
       clear();
       publish({ status: 'ready', attempt });
     },

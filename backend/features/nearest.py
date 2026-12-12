@@ -4,14 +4,37 @@ from datetime import datetime, timezone
 import logging
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Query
-from pydantic import AwareDatetime, BaseModel, field_serializer
+from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
+from pydantic import AwareDatetime, BaseModel, BeforeValidator, field_serializer
 import psycopg
 
 from backend.config import QUERIES_DIR
 from backend.db import connect_readonly
 
-router = APIRouter(prefix="/api/pharmacies", tags=["pharmacies"])
+class NearestValidationRoute(APIRoute):
+    def get_route_handler(self):
+        handler = super().get_route_handler()
+
+        async def sanitized_handler(request: Request):
+            try:
+                return await handler(request)
+            except RequestValidationError:
+                return JSONResponse(status_code=422, content={"detail": "Paramètres de recherche invalides."})
+
+        return sanitized_handler
+
+
+def integer_query_value(value):
+    # Pydantic's regular integer coercion also accepts strings such as "3.0".
+    if isinstance(value, str) and (not value.isascii() or not value.isdecimal()):
+        raise ValueError("Expected a whole number")
+    return value
+
+
+router = APIRouter(prefix="/api/pharmacies", tags=["pharmacies"], route_class=NearestValidationRoute)
 logger = logging.getLogger(__name__)
 
 _QUERY = (QUERIES_DIR / "nearest.sql").read_text(encoding="utf-8")
@@ -42,6 +65,7 @@ def nearest(
     lat: Annotated[float, Query(ge=-90, le=90, allow_inf_nan=False)],
     lon: Annotated[float, Query(ge=-180, le=180, allow_inf_nan=False)],
     filter_name: Annotated[Literal["open", "24h"], Query(alias="filter")] = "open",
+    limit: Annotated[int, Query(ge=1, le=10), BeforeValidator(integer_query_value)] = 3,
 ):
     # Only trusted SQL fragments are formatted. Coordinates and limit are bound.
     # Both returned distance and ordering use precisely the geography <-> operator.
@@ -55,7 +79,7 @@ def nearest(
     )
     try:
         with connect_readonly() as conn:
-            return conn.execute(query, {"lat": lat, "lon": lon, "limit": 3}).fetchall()
+            return conn.execute(query, {"lat": lat, "lon": lon, "limit": limit}).fetchall()
     except psycopg.Error as exc:
         # Never log the DSN, SQL, password, host or exception message.
         logger.warning("Nearest query unavailable (%s)", type(exc).__name__)

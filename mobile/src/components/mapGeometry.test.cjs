@@ -124,13 +124,24 @@ test('Carte non chargée : délai, repli et Réessayer sans recherche/GPS', () =
   map.retry();
   const old = map.getSnapshot().attempt;
   clock.expire();
-  assert.equal(map.getSnapshot().status, 'error');
-  assert.equal(map.accepts(old), false);
+  assert.equal(map.getSnapshot().status, 'timed_out');
+  assert.equal(map.accepts(old), true);
   map.retry();
   assert.equal(map.getSnapshot().status, 'loading');
   assert.notEqual(map.getSnapshot().attempt, old);
   map.loaded(map.getSnapshot().attempt);
   assert.equal(map.getSnapshot().status, 'ready');
+});
+
+test('Le rendu tardif de la tentative courante rétablit la carte sans réessai', () => {
+  const clock = fakeClock(), map = createMapLoadController(clock);
+  map.retry();
+  const attempt = map.getSnapshot().attempt;
+  clock.expire();
+  assert.equal(map.getSnapshot().status, 'timed_out');
+  map.loaded(attempt);
+  assert.deepEqual(map.getSnapshot(), { status: 'ready', attempt });
+  assert.equal(clock.count, 0);
 });
 
 test('Échec module/rendu : repli immédiat puis nouvel essai', () => {

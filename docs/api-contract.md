@@ -16,12 +16,17 @@ de connexion PostgreSQL/Kafka, même si `DATABASE_URL` est absent.
 | `lat` | requis, nombre fini de -90 à 90 inclus |
 | `lon` | requis, nombre fini de -180 à 180 inclus |
 | `filter` | `open` (défaut) ou `24h` uniquement |
+| `limit` | facultatif, entier de 1 à 10 inclus, par défaut 3 |
 
 Exemple : `/api/pharmacies/nearest?lat=33.59&lon=-7.62&filter=open`.
-La limite serveur est toujours **3**, non configurable par le client. Les
-paramètres inconnus sont ignorés : `limit=100` ne permet pas de dépasser 3.
+**Évolution du contrat** : sans `limit`, le serveur renvoie toujours jusqu’à 3
+résultats. Avec `limit`, il applique la borne demandée. Une valeur invalide
+(vide, décimale, hors bornes, etc.) renvoie un 422 générique sans écho des
+entrées. Ainsi, `limit=100`, ignoré auparavant, renvoie désormais 422.
+Pour A, les filtres `open` et `24h` restent identiques. Pour B, une relecture
+après confirmation utilise le même filtre et la même limite que la recherche.
 
-HTTP 200 : une liste de zéro à trois objets, triée par distance croissante.
+HTTP 200 : une liste de zéro à `limit` objets, triée par distance croissante.
 
 | Champ JSON | Type | Sens |
 |---|---|---|
@@ -166,7 +171,7 @@ URL externe, réponse OSRM brute ou exception interne n'est renvoyée.
   aucune position. Mode public : une API commune, **un seul worker**. Plusieurs
   processus/PC ne partagent pas ce limiteur ; coordonner l'équipe ou héberger OSRM.
 - Le mobile lance une demande pour la première pharmacie affichée, puis après
-  un changement explicite de sélection dans les trois résultats ou sur le bouton
+  un changement explicite de sélection dans la liste de résultats ou sur le bouton
   explicite Réessayer le trajet, visible uniquement si le temps
   est indisponible (absent pendant le calcul et après un succès). Décompter `Retry-After` ne déclenche
   jamais de requête. Délai mobile : 5 secondes. Nouvelle recherche/fermeture :

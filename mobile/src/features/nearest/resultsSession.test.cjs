@@ -67,6 +67,40 @@ test('Client nearest : open par défaut, filtre 24h explicite, endpoint historiq
   await getNearest({ latitude: 33.59, longitude: -7.62 }, undefined, '24h');
   assert.deepEqual(filters, ['open', '24h']);
 });
+
+test('Client nearest : respecte les limites 1, 3 et 10 sans troncature fixe', async () => {
+  process.env.EXPO_PUBLIC_API_URL = 'http://api.invalid';
+  const requests = [];
+  const rows = Array.from({ length: 10 }, (_, index) => pharmacy(index + 1));
+  globalThis.fetch = async url => {
+    requests.push(new URL(url).searchParams.get('limit'));
+    return new Response(JSON.stringify(rows));
+  };
+  for (const limit of [1, 3, 10]) {
+    assert.equal((await getNearest({ latitude: 33.59, longitude: -7.62 }, undefined, 'open', limit)).length, limit);
+  }
+  assert.deepEqual(requests, ['1', null, '10']);
+});
+
+test('Session : dix résultats, limite conservée après un réessai et après un signalement', async () => {
+  const calls = [], scheduler = fakeScheduler();
+  const rows = Array.from({ length: 10 }, (_, index) => pharmacy(index + 1));
+  const session = createSearchSession(async (position, signal, filter, limit) => {
+    calls.push(limit);
+    return rows;
+  }, undefined, async () => NONE, () => 0, scheduler);
+  assert.equal(session.getSnapshot().limit, 3);
+  assert.equal(session.setLimit(10), true);
+  session.searchDemo(); await flush();
+  assert.equal(session.getSnapshot().results.length, 10);
+  session.retry(); await flush();
+  session.acceptedConfirmation({ pharmacy_id: 1, status: 'closed' });
+  scheduler.run(); await flush();
+  assert.deepEqual(calls, [10, 10, 10]);
+  assert.equal(session.getSnapshot().selectedId, 2);
+  assert.equal(session.getSnapshot().results.length, 9);
+  session.dispose();
+});
 test('Session : filtre conservé au réessai, changement efface les anciens résultats sans recherche automatique', async () => {
   const calls = [];
   const session = createSearchSession(async (p, signal, filter) => { calls.push(filter); return [pharmacy(1)]; }, undefined, async () => NONE);

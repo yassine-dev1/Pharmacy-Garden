@@ -2,6 +2,7 @@ import { createContext, useEffect, useRef, type ReactNode } from 'react';
 
 import { ApiError, asApiError, getDrivingRoute, getNearest } from '../../api/client';
 import type { AcceptedConfirmation, DrivingRoute, NearestFilter, NearestPharmacy, Position } from '../../api/types';
+import { DEFAULT_NEAREST_LIMIT, MAX_NEAREST_LIMIT } from '../../api/types';
 import { createLocationService, LocationError, useLocation } from '../../hooks/useLocation';
 
 // Used only after an explicit choice of demonstration mode.
@@ -21,6 +22,7 @@ const emptyRoute = (): RouteState => ({ status: 'idle', data: null, retryAt: nul
 
 type SearchBase = {
   filter: NearestFilter;
+  limit: number;
   searchId: number;
   selectedId: number | null;
   selectionReadyAt: number;
@@ -50,9 +52,10 @@ const scheduler: Scheduler = {
 export function createSearchSession(fetchNearest = getNearest, locations = createLocationService(),
   fetchRoute = getDrivingRoute, now = Date.now, timer: Scheduler = scheduler) {
   let filter: NearestFilter = 'open';
+  let limit = DEFAULT_NEAREST_LIMIT;
   let searchId = 0;
   const base = (source: 'current' | 'demo', location: SearchLocation | null = null): SearchBase => ({
-    filter, searchId, selectedId: null, selectionReadyAt: 0, reportNotice: null, refreshing: false,
+    filter, limit, searchId, selectedId: null, selectionReadyAt: 0, reportNotice: null, refreshing: false,
     results: [], source, location, origin: null, route: emptyRoute(), settingsOpening: false, settingsError: null,
   });
   const demoLocation = (): SearchLocation => ({ source: 'demo', position: DEMO_POSITION, accuracy_m: null, approximate: false });
@@ -130,9 +133,9 @@ export function createSearchSession(fetchNearest = getNearest, locations = creat
       publish({ ...state, refreshing: true });
       void (async () => {
         try {
-          const rows = await fetchNearest(origin, controller.signal, filter);
+          const rows = await fetchNearest(origin, controller.signal, filter, limit);
           if (version !== refreshVersion || refreshPending !== controller) return;
-          const results = rows.slice(0, 3).filter(row => !locallySkipped.has(row.id));
+          const results = rows.slice(0, limit).filter(row => !locallySkipped.has(row.id));
           const selectedId = results.some(row => row.id === state.selectedId) ? state.selectedId : results[0]?.id ?? null;
           const previous = state.results.find(row => row.id === state.selectedId);
           const selected = results.find(row => row.id === selectedId);
@@ -182,10 +185,10 @@ export function createSearchSession(fetchNearest = getNearest, locations = creat
         }
         if (pending !== controller) return;
         publish({ ...base(source, location), status: 'loading' });
-        const rows = await fetchNearest(position, controller.signal, filter);
+        const rows = await fetchNearest(position, controller.signal, filter, limit);
         if (pending !== controller) return;
         pending = null;
-        const results = rows.slice(0, 3);
+        const results = rows.slice(0, limit);
         publish({ ...base(source, location), status: results.length ? 'success' : 'empty', results, selectedId: results[0]?.id ?? null,
           origin: results.length ? { latitude: position.latitude, longitude: position.longitude } : null });
         // Exactly one automatic route for the displayed pharmacy; never await it to show the search.
@@ -207,6 +210,16 @@ export function createSearchSession(fetchNearest = getNearest, locations = creat
       return () => { listeners.delete(listener); };
     },
     search: () => start('current'),
+    setLimit(next: number) {
+      if (pending || settingsPending || !Number.isInteger(next) || next < 1 || next > MAX_NEAREST_LIMIT) return false;
+      if (limit === next) return true;
+      limit = next;
+      cancelRefresh();
+      cancelRoute();
+      locallySkipped.clear();
+      publish({ ...base(state.source), status: 'idle' });
+      return true;
+    },
     setFilter(next: NearestFilter) {
       if (pending || settingsPending || !['open', '24h'].includes(next)) return false;
       if (filter === next) return true;
