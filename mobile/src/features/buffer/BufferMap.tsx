@@ -4,6 +4,7 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from '
 
 import type { NearestPharmacy } from '../../api/types';
 import { createMapLoadController } from '../../components/mapGeometry';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { colors, radii, spacing, typography } from '../../theme';
 import { getBufferRegion } from './bufferGeometry';
 import type { BufferFix } from './bufferSession';
@@ -39,6 +40,7 @@ export function BufferMap({ fix, radiusM, pharmacies, onSelect }: {
   fix: BufferFix | null; radiusM: number; pharmacies: readonly NearestPharmacy[]; onSelect(id: number): void;
 }) {
   const controller = useMemo(() => createMapLoadController(), []);
+  const cameraDuration = useReducedMotion() ? 0 : 300;
   const status = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   const [native, setNative] = useState<{ maps: Maps; attempt: number } | null>(null);
   const [receivedFix, setReceivedFix] = useState(false);
@@ -68,8 +70,8 @@ export function BufferMap({ fix, radiusM, pharmacies, onSelect }: {
   }, [controller, status.attempt]);
 
   useEffect(() => {
-    if (region && following && !manual.current && status.status === 'ready') map.current?.animateToRegion(region, 300);
-  }, [following, region, status.status]);
+    if (region && following && !manual.current && status.status === 'ready') map.current?.animateToRegion(region, cameraDuration);
+  }, [cameraDuration, following, region, status.status]);
 
   function pauseCamera() {
     manual.current = true;
@@ -81,7 +83,7 @@ export function BufferMap({ fix, radiusM, pharmacies, onSelect }: {
     const wasFollowing = !manual.current;
     manual.current = false;
     setFollowing(true);
-    if (wasFollowing) map.current?.animateToRegion(region, 300);
+    if (wasFollowing) map.current?.animateToRegion(region, cameraDuration);
   }
 
   const maps = native?.attempt === status.attempt ? native.maps : null;
@@ -101,7 +103,7 @@ export function BufferMap({ fix, radiusM, pharmacies, onSelect }: {
               onMapReady={() => { if (Platform.OS === 'ios') controller.loaded(status.attempt); }}>
               {center ? <>
                 <maps.Circle center={center} radius={radiusM} strokeColor={colors.surface} strokeWidth={7}
-                  fillColor="rgba(23,107,88,0.30)" />
+                  fillColor={colors.mapFocusFill} />
                 <maps.Circle center={center} radius={radiusM} strokeColor={colors.primary} strokeWidth={3} fillColor="transparent" />
                 {pharmacies.map(pharmacy => <RadiusMarker key={pharmacy.id} Marker={maps.Marker}
                   pharmacy={pharmacy} onSelect={onSelect} />)}
@@ -112,14 +114,14 @@ export function BufferMap({ fix, radiusM, pharmacies, onSelect }: {
         {!fix || status.status === 'loading' ? (
           <View style={styles.overlay} pointerEvents="auto" accessibilityLiveRegion="polite">
             {fix ? <ActivityIndicator color={colors.primary} /> : null}
-            <Text style={styles.body}>{fix ? 'Chargement de la carte…' : 'La carte attend une nouvelle mesure.'}</Text>
+            <Text style={styles.body}>{fix ? 'Chargement de la carte…' : 'En attente de votre position'}</Text>
           </View>
         ) : null}
       </View>
       {fix && retry ? (
         <>
           <Text accessibilityRole="alert" style={styles.error}>
-            {status.status === 'timed_out' ? 'La carte tarde à se charger.' : 'La carte n’a pas pu être affichée.'}
+            {status.status === 'timed_out' ? 'La carte tarde à se charger.' : 'La carte ne se charge pas.'}
           </Text>
           <Pressable accessibilityRole="button" onPress={controller.retry} style={styles.button}>
             <Text style={styles.buttonText}>Réessayer la carte</Text>

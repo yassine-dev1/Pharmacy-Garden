@@ -9,9 +9,9 @@ const FRESH_MINUTES = 30;
 export function FreshnessLabel({ status, minutesAgo }: Props) {
   const confirmed = status !== null && minutesAgo !== null;
   const fresh = confirmed && minutesAgo < FRESH_MINUTES;
-  const marker = !confirmed ? colors.secondaryText : fresh ? '#207a45' : '#9a6400';
+  const marker = !confirmed ? colors.secondaryText : fresh ? colors.success : colors.caution;
   const text = !confirmed
-    ? 'Aucune confirmation récente · appelez avant de vous déplacer'
+    ? 'Aucune confirmation récente. Appelez avant de vous déplacer.'
     : `Confirmée ${status === 'open' ? 'ouverte' : 'fermée'} ${minutesAgo < 1 ? 'à l’instant' : `il y a ${minutesAgo} min`}`;
 
   return (

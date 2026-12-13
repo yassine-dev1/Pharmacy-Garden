@@ -9,6 +9,6 @@ export function DutyBadge({ active }: { active: boolean }) {
 }
 const styles = StyleSheet.create({
   badge: { alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: colors.primarySoft,
-    borderRadius: radii.control, paddingVertical: spacing.xs, paddingHorizontal: spacing.sm },
+    borderRadius: radii.chip, paddingVertical: spacing.xs, paddingHorizontal: spacing.sm },
   text: { ...typography.caption, color: colors.primary, fontWeight: '600', flexShrink: 1 },
 });

@@ -8,16 +8,16 @@ export const REQUEST_TIMEOUT_MS = 8000;
 export const ROUTE_TIMEOUT_MS = 5000;
 
 const ERROR_MESSAGES = {
-  missing_url: "L’adresse du serveur n’est pas configurée. Configurez-la avant de réessayer.",
-  invalid_url: "L’adresse du serveur est invalide. Vérifiez la configuration de l’application.",
-  network: "Impossible de joindre l’API. Vérifiez la connexion Wi-Fi et l’adresse du serveur.",
-  timeout: "Le serveur n’a pas répondu dans les 8 secondes. Réessayez.",
-  unavailable: "Le service de recherche est temporairement indisponible. Réessayez dans un instant.",
-  http: "La recherche n’a pas pu aboutir. Réessayez.",
-  invalid_response: "La réponse du serveur est inattendue. Vérifiez que l’API est à jour.",
+  missing_url: "Adresse du serveur absente. Vérifiez la configuration.",
+  invalid_url: "Adresse du serveur invalide. Vérifiez la configuration.",
+  network: "Connexion impossible. Vérifiez votre réseau.",
+  timeout: "Le serveur n’a pas répondu en 8 secondes. Réessayez.",
+  unavailable: "Service indisponible. Réessayez dans un instant.",
+  http: "La demande a échoué. Réessayez.",
+  invalid_response: "Réponse inattendue. Réessayez.",
   cancelled: 'La recherche a été interrompue.',
   rate_limited: 'Trop de demandes. Patientez avant de réessayer.',
-  route_timeout: 'Le service de trajet n’a pas répondu dans les 5 secondes.',
+  route_timeout: 'Le trajet tarde à s’afficher. Réessayez.',
 } as const;
 
 export type ApiErrorCode = keyof typeof ERROR_MESSAGES;

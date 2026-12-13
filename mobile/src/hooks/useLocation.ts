@@ -6,12 +6,12 @@ export const LOCATION_TIMEOUT_MS = 15000;
 export const LOW_ACCURACY_METERS = 100;
 
 const MESSAGES = {
-  permission_denied: 'La localisation a été refusée. Autorisez-la pour utiliser votre position, ou choisissez la démonstration.',
-  permission_blocked: 'La permission ne peut plus être demandée. Autorisez la localisation dans les réglages, puis appuyez sur Réessayer.',
-  services_disabled: 'La localisation est désactivée sur le téléphone. Activez-la, puis appuyez sur Réessayer.',
-  unavailable: 'Votre position est indisponible pour le moment. Réessayez ou choisissez la position de démo.',
-  location_timeout: 'Votre position n’a pas été obtenue en 15 secondes. Vous pouvez réessayer.',
-  settings_failed: 'Impossible d’ouvrir les réglages. Ouvrez-les manuellement depuis les paramètres du téléphone, puis réessayez.',
+  permission_denied: 'Localisation refusée. Autorisez-la pour poursuivre.',
+  permission_blocked: 'Accès bloqué. Autorisez la localisation dans les réglages.',
+  services_disabled: 'Localisation désactivée. Activez-la sur votre téléphone.',
+  unavailable: 'Position introuvable. Réessayez.',
+  location_timeout: 'Position introuvable après 15 secondes. Réessayez.',
+  settings_failed: 'Impossible d’ouvrir les réglages. Ouvrez-les sur votre téléphone.',
   location_cancelled: 'La localisation a été interrompue.',
 } as const;
 

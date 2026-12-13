@@ -142,12 +142,12 @@ export function createSearchSession(fetchNearest = getNearest, locations = creat
           const changed = selectedId !== state.selectedId || previous?.latitude !== selected?.latitude || previous?.longitude !== selected?.longitude;
           if (changed) cancelRoute();
           publish({ ...state, results, selectedId, status: results.length ? 'success' : 'empty', refreshing: false,
-            reportNotice: attempt === 2 ? (locallySkipped.size ? 'Résultats relus. La pharmacie signalée reste écartée pour cette recherche.' : 'Résultats actualisés après votre signalement.') : state.reportNotice,
+            reportNotice: attempt === 2 ? (locallySkipped.size ? 'Résultats actualisés. La pharmacie signalée est masquée.' : 'Résultats actualisés.') : state.reportNotice,
             route: changed ? emptyRoute() : state.route });
           if (changed && selectedId !== null) routeForNewSelection();
         } catch {
           if (version !== refreshVersion || refreshPending !== controller) return;
-          publish({ ...state, refreshing: false, reportNotice: 'Signalement transmis. Actualisation indisponible ; vous pouvez rechercher à nouveau.' });
+          publish({ ...state, refreshing: false, reportNotice: 'Signalement envoyé. Relancez la recherche pour actualiser la liste.' });
         } finally {
           if (version === refreshVersion && refreshPending === controller) {
             refreshPending = null;
@@ -253,10 +253,10 @@ export function createSearchSession(fetchNearest = getNearest, locations = creat
           selectionReadyAt: Math.max(state.selectionReadyAt, state.route.retryAt ?? 0),
           status: results.length ? 'success' : 'empty', refreshing: false,
           route: changed ? emptyRoute() : state.route,
-          reportNotice: 'Signalement transmis, traitement en cours. Pharmacie écartée de cette recherche.' });
+          reportNotice: 'Signalement envoyé. Pharmacie masquée pour cette recherche.' });
         if (changed && results.length) routeForNewSelection();
       } else {
-        publish({ ...state, refreshing: false, reportNotice: 'Signalement transmis. Les résultats seront relus après traitement.' });
+        publish({ ...state, refreshing: false, reportNotice: 'Mise à jour des gardes en attente.' });
       }
       scheduleRefresh();
     },

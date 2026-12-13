@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { getOpenNow, getRecentConfirmations } from '../../api/client';
 import type { ConfirmationStatus as StatusType, OpenPharmacy, RecentConfirmation } from '../../api/types';
@@ -19,6 +19,15 @@ export function StatusScreen() {
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pharmacies, reports]: [OpenPharmacy[], RecentConfirmation[]] = data ?? [[], []];
+  const occurrences = new Map<string, number>();
+  const reportRows = reports.map(report => {
+    // The API's id identifies the pharmacy. Multiple reports can share even the same timestamp.
+    const confirmedAt = typeof report.confirmed_at === 'string' ? report.confirmed_at : null;
+    const identity = JSON.stringify([report.id, confirmedAt, report.status]);
+    const occurrence = occurrences.get(identity) ?? 0;
+    occurrences.set(identity, occurrence + 1);
+    return { report, key: `${identity}:${occurrence}` };
+  });
 
   useEffect(() => () => {
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
@@ -26,7 +35,7 @@ export function StatusScreen() {
   }, []);
 
   function reportSent(pharmacy: OpenPharmacy, status: StatusType) {
-    setNotice(`Merci : votre signalement « ${status === 'open' ? 'ouverte' : 'fermée'} » pour ${pharmacy.name} a été transmis.`);
+    setNotice(`Signalement envoyé pour ${pharmacy.name} (${status === 'open' ? 'ouverte' : 'fermée'}).`);
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
     if (refreshTimer.current) clearTimeout(refreshTimer.current);
     noticeTimer.current = setTimeout(() => setNotice(null), 5000);
@@ -43,7 +52,7 @@ export function StatusScreen() {
     <View style={styles.screen}>
       <View style={styles.header}>
         <Text accessibilityRole="header" style={styles.title}>Pharmacies ouvertes</Text>
-        <Text style={styles.subtitle}>{pharmacies.length} pharmacie{pharmacies.length === 1 ? '' : 's'} actuellement ouverte{pharmacies.length === 1 ? '' : 's'}</Text>
+        <Text style={styles.subtitle}>{pharmacies.length} pharmacie{pharmacies.length === 1 ? ' ouverte' : 's ouvertes'}</Text>
       </View>
       {error ? <ErrorBanner message={error} /> : null}
       {notice ? <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text> : null}
@@ -52,7 +61,7 @@ export function StatusScreen() {
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { void onRefresh(); }} />}
-        ListEmptyComponent={data ? <Text style={styles.empty}>Aucune pharmacie ouverte actuellement.</Text> : undefined}
+        ListEmptyComponent={data ? <Text style={styles.empty}>Aucune pharmacie ouverte. Balayez vers le bas pour actualiser.</Text> : undefined}
         renderItem={({ item }) => (
           <View style={styles.card}>
             <Text style={styles.name}>{item.name}</Text>
@@ -67,9 +76,9 @@ export function StatusScreen() {
           <View style={styles.reports}>
             <Text accessibilityRole="header" style={styles.sectionTitle}>Derniers signalements</Text>
             {data && reports.length === 0 ? <Text style={styles.empty}>Aucun signalement récent.</Text> : null}
-            {reports.map((report) => (
-              <View key={report.id} style={styles.reportRow}>
-                <View style={[styles.dot, { backgroundColor: report.status === 'open' ? '#207a45' : '#a8322a' }]} />
+            {reportRows.map(({ report, key }) => (
+              <View key={key} style={styles.reportRow}>
+                <View style={[styles.dot, { backgroundColor: report.status === 'open' ? colors.success : colors.error }]} />
                 <Text style={styles.reportText}>
                   <Text style={styles.reportName}>{report.name}</Text>
                   {` · signalée ${report.status === 'open' ? 'ouverte' : 'fermée'} ${report.minutes_ago < 1 ? 'à l’instant' : `il y a ${report.minutes_ago} min`}`}

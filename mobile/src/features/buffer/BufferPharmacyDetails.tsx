@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { NearestPharmacy } from '../../api/types';
 import { DutyBadge } from '../../components/DutyBadge';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { buildCallUrl, createExternalActions } from '../nearest/externalActions';
 import { formatDistance } from '../nearest/routeFormatting';
 import { colors, radii, spacing, typography } from '../../theme';
@@ -13,9 +14,10 @@ export function BufferPharmacyDetails({ pharmacy, onClose }: { pharmacy: Nearest
   const actions = useMemo(() => createExternalActions({ phone, latitude, longitude }), [phone, latitude, longitude]);
   const actionState = useSyncExternalStore(actions.subscribe, actions.getSnapshot, actions.getSnapshot);
   const busy = actionState.pending !== null;
+  const reducedMotion = useReducedMotion();
 
   return (
-    <Modal transparent animationType="slide" onRequestClose={onClose}>
+    <Modal transparent animationType={reducedMotion ? 'none' : 'slide'} onRequestClose={onClose}>
       <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.overlay}>
         <ScrollView style={styles.sheet} contentContainerStyle={styles.content} accessibilityViewIsModal>
           <Text accessibilityRole="header" style={styles.title}>{pharmacy.name}</Text>
@@ -23,7 +25,7 @@ export function BufferPharmacyDetails({ pharmacy, onClose }: { pharmacy: Nearest
           <Text style={styles.body}>{pharmacy.address.trim() || 'Adresse non disponible'}</Text>
           <Text style={styles.body}>{formatDistance(pharmacy.distance_m)} à vol d’oiseau</Text>
           {actionState.error ? <Text accessibilityRole="alert" style={styles.error}>
-            Impossible d’ouvrir l’application demandée. Vous pouvez réessayer.
+            Ouverture impossible. Réessayez.
           </Text> : null}
           <View style={styles.actions}>
             {buildCallUrl(phone) ? (
@@ -47,7 +49,7 @@ export function BufferPharmacyDetails({ pharmacy, onClose }: { pharmacy: Nearest
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.45)', padding: spacing.md },
+  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.scrim, padding: spacing.md },
   sheet: { flexGrow: 0, maxHeight: '85%', backgroundColor: colors.surface, borderRadius: radii.card },
   content: { padding: spacing.lg, gap: spacing.sm },
   title: { ...typography.heading, color: colors.text },

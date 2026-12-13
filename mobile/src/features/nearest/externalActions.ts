@@ -91,17 +91,17 @@ export function createExternalActions(destination: Destination, openUrl = native
       } catch {
         if (token === attempt) {
           publish({ pending: action, error: sharing ? {
-            message: !shareText ? 'Impossible de préparer le partage de cette pharmacie.'
-              : action === 'whatsapp' ? 'Impossible d’ouvrir WhatsApp. Vous pouvez utiliser le partage système.'
-                : 'Le partage système n’a pas pu s’ouvrir. Vous pouvez réessayer.',
+            message: !shareText ? 'Partage indisponible pour cette pharmacie.'
+              : action === 'whatsapp' ? 'WhatsApp ne s’ouvre pas. Essayez le partage système.'
+                : 'Le partage ne s’ouvre pas. Réessayez.',
             value: null,
             offerShare: Boolean(shareText),
           } : {
             message: action === 'call'
-              ? 'Impossible d’ouvrir le composeur. Vous pouvez sélectionner et copier ce numéro.'
+              ? 'Le composeur ne s’ouvre pas. Copiez le numéro.'
               : navigationUrl
-                ? 'Impossible d’ouvrir Google Maps ou le navigateur. Vous pouvez sélectionner et copier ce lien.'
-                : 'Les coordonnées de cette pharmacie ne permettent pas d’ouvrir un itinéraire.',
+                ? 'Impossible d’ouvrir Google Maps ou le navigateur. Copiez le lien.'
+                : 'Itinéraire indisponible pour cette pharmacie.',
             value: action === 'call' ? phone : navigationUrl,
           } });
         }

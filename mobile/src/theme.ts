@@ -1,13 +1,17 @@
 /** Shared presentation tokens. System fonts; no locale, mode or application state. */
 export const colors = {
-  background: '#f4f7f6',
+  background: '#f4f6f1',
   surface: '#ffffff',
-  text: '#173b35',
-  secondaryText: '#4c625e',
-  primary: '#176b58',
-  primaryPressed: '#115243',
-  primarySoft: '#e9f3ee',
-  border: '#d7e2de',
+  text: '#132f27',
+  secondaryText: '#415850',
+  primary: '#155c48',
+  primaryPressed: '#0e4335',
+  primarySoft: '#e8f2e9',
+  primaryStrong: '#123f32',
+  border: '#d3ded5',
+  shadow: '#132f27',
+  success: '#1d663e',
+  caution: '#795006',
   error: '#9c2f26',
   errorSurface: '#fff2f0',
   disabledBackground: '#e2e9e6',
@@ -16,10 +20,15 @@ export const colors = {
   mapRealPosition: '#2563eb',
   mapDemoPosition: '#b45309',
   mapRadiusPharmacy: '#633580',
+  mapFocusFill: 'rgba(21,92,72,0.30)',
+  mapCoveredFill: 'rgba(29,102,62,0.22)',
+  mapUncoveredFill: 'rgba(121,80,6,0.22)',
+  scrim: 'rgba(0,0,0,0.45)',
 } as const;
 
-export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, section: 32 } as const;
-export const radii = { control: 12, card: 16 } as const;
+export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, section: 32,
+  touch: 48, shadowRadius: 8, shadowOffset: 2 } as const;
+export const radii = { control: 12, card: 20, chip: 999 } as const;
 
 export const typography = {
   eyebrow: { fontSize: 12, lineHeight: 18, fontWeight: '700', letterSpacing: 1 },

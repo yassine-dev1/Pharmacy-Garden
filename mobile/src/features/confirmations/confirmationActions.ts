@@ -24,14 +24,14 @@ export function createConfirmationActions(pharmacyId: number, onAccepted?: (repo
       try {
         const response = await send(pharmacyId, status, controller.signal);
         if (current !== version || disposed) return false;
-        publish({ sending: null, notice: 'Signalement transmis. Il sera pris en compte après traitement.', error: null });
+        publish({ sending: null, notice: 'Signalement envoyé. Mise à jour en attente.', error: null });
         // A UI callback failure must never turn an accepted report into a failed POST.
         try { onAccepted?.({ pharmacy_id: pharmacyId, event_id: response.event_id, status: response.status }); }
-        catch { publish({ sending: null, notice: 'Signalement transmis. Actualisez les résultats.', error: null }); }
+        catch { publish({ sending: null, notice: 'Signalement envoyé. Actualisez les résultats.', error: null }); }
         return true;
       } catch (reason) {
         if (current !== version || disposed) return false;
-        publish({ sending: null, notice: null, error: reason instanceof ApiError ? reason.message : 'Le signalement n’a pas pu être envoyé.' });
+        publish({ sending: null, notice: null, error: reason instanceof ApiError ? reason.message : 'Envoi impossible. Réessayez.' });
         return false;
       } finally {
         if (current === version) { locked = false; controller = null; }
