@@ -13,11 +13,11 @@ import { BUFFER_MARKER_LIMIT, visibleRadiusPharmacies } from './radiusSearch';
 import { useRadiusSearch } from './useRadiusSearch';
 
 const errors: Record<BufferError, string> = {
-  permission: 'Permission de localisation refusée. Réessayez ou autorisez-la dans les réglages.',
-  blocked: 'La localisation est bloquée pour cette application. Autorisez-la dans les réglages.',
-  services: 'La localisation du téléphone est désactivée. Activez-la, puis réessayez.',
-  unavailable: 'La position est indisponible. Vérifiez la localisation ou essayez dehors, puis réessayez.',
-  timeout: 'Le délai est dépassé sans mesure récente. Vérifiez la localisation, puis réessayez.',
+  permission: 'Localisation refusée. Autorisez-la dans les réglages.',
+  blocked: 'Accès bloqué. Autorisez la localisation dans les réglages.',
+  services: 'Localisation désactivée. Activez-la sur votre téléphone.',
+  unavailable: 'Position introuvable. Réessayez.',
+  timeout: 'La position tarde à s’afficher. Réessayez.',
 };
 
 const kmLabel = (meters: number) => String(meters / 1_000).replace('.', ',');
@@ -56,47 +56,47 @@ export function BufferScreen() {
     <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.screen}>
       <ScrollView style={active ? styles.activeControls : undefined} contentContainerStyle={styles.controls}
         keyboardShouldPersistTaps="handled">
-        <Text style={styles.body}>Le cercle est centré sur la position mesurée par votre téléphone. Le suivi fonctionne lorsque cette page est ouverte au premier plan.</Text>
-        <Text style={styles.body}>Votre position est envoyée à notre API pour rechercher les pharmacies, sans enregistrement.</Text>
+        <Text style={styles.body}>Le cercle suit votre position tant que l’écran est ouvert.</Text>
+        <Text style={styles.body}>Votre position est envoyée au serveur de recherche, sans être enregistrée.</Text>
         <View style={styles.field}>
           <Text style={styles.label}>Rayon (km)</Text>
           <TextInput accessibilityLabel="Rayon en kilomètres" accessibilityHint="De 0,1 à 200 kilomètres"
             inputMode="decimal" value={state.radiusText} onChangeText={setRadiusText}
             style={[styles.input, state.radiusInvalid && styles.invalid]} />
           {state.radiusInvalid ? <Text accessibilityRole="alert" style={styles.error}>{RADIUS_ERROR} Le dernier rayon valide reste appliqué.</Text> : null}
-          <Text style={styles.label}>Rayon actuel : {radiusKm} km</Text>
+          <Text style={styles.label}>Rayon appliqué · {radiusKm} km</Text>
         </View>
         <DutyFilters value={search.state.filter} onChange={search.setFilter} />
         {state.error ? <Text accessibilityRole="alert" style={styles.error}>{errors[state.error]}</Text> : null}
         {state.status === 'permission' ? <Text style={styles.body}>Vérification de l’autorisation…</Text> : null}
-        {state.status === 'locating' ? <Text style={styles.body}>Obtention d’une nouvelle position…</Text> : null}
+        {state.status === 'locating' ? <Text style={styles.body}>Localisation en cours…</Text> : null}
         {state.status === 'paused' ? <Text style={styles.body}>Suivi en pause.</Text> : null}
         {state.fix ? <View style={styles.field}>
-          <Text style={styles.body}>Précision estimée : {accuracy === null ? 'inconnue' : `± ${Math.ceil(accuracy)} m`}</Text>
+          <Text style={styles.body}>Précision · {accuracy === null ? 'inconnue' : `± ${Math.ceil(accuracy)} m`}</Text>
           {approximate ? <Text style={styles.error}>
-            {accuracy === null ? 'La précision de la position n’est pas disponible.' : 'La position est approximative : la précision dépasse 100 m.'}
+            {accuracy === null ? 'Position à confirmer.' : 'Position approximative.'}
           </Text> : null}
-          <Text style={styles.body}>Dernière mesure : {new Date(state.fix.timestamp).toLocaleTimeString('fr-FR')}</Text>
+          <Text style={styles.body}>Position mesurée à {new Date(state.fix.timestamp).toLocaleTimeString('fr-FR')}</Text>
         </View> : null}
         {state.fix ? <View style={styles.field}>
           {loadingResults ? <Text accessibilityLiveRegion="polite" style={styles.body}>
-            {result ? 'Actualisation en cours. Les résultats disponibles restent affichés.' : 'Recherche des pharmacies de garde…'}
+            {result ? 'Actualisation…' : 'Recherche des pharmacies…'}
           </Text> : null}
           {result ? <>
             <Text accessibilityRole="header" style={styles.label}>{result.total === 0
               ? `Aucune pharmacie de garde dans ${kmLabel(result.radiusM)} km`
               : `${result.total} ${result.total === 1 ? 'pharmacie' : 'pharmacies'} de garde dans ${kmLabel(result.radiusM)} km`}</Text>
             {result.total === 0 && search.state.status === 'ready' && !previousArea ? (
-              <Text style={styles.body}>Augmentez le rayon pour élargir la recherche.</Text>
+              <Text style={styles.body}>Augmentez le rayon.</Text>
             ) : null}
             {result.truncated ? <Text style={styles.body}>
-              Liste tronquée : la carte affiche au plus {BUFFER_MARKER_LIMIT} repères, parmi les pharmacies les plus proches.
+              La carte affiche les {BUFFER_MARKER_LIMIT} pharmacies les plus proches.
             </Text> : null}
             {previousArea || search.state.status === 'error' ? <Text style={styles.body}>
-              Le compteur correspond à la dernière recherche. Les repères suivent le cercle et le filtre actuels.
+              Le nombre affiché date de la dernière recherche.
             </Text> : null}
-            <Text style={styles.body}>Dernière actualisation : {new Date(result.updatedAt).toLocaleTimeString('fr-FR')}</Text>
-            {visible.length ? <Text style={styles.legend}>Repères violets · pharmacies de garde</Text> : null}
+            <Text style={styles.body}>Résultats mis à jour à {new Date(result.updatedAt).toLocaleTimeString('fr-FR')}</Text>
+            {visible.length ? <Text style={styles.legend}>Repères + · pharmacies de garde</Text> : null}
           </> : null}
           {search.state.error ? <Text accessibilityRole="alert" style={styles.error}>{search.state.error}</Text> : null}
           <Pressable accessibilityRole="button" accessibilityState={{ disabled: loadingResults }} disabled={loadingResults}
@@ -118,7 +118,7 @@ export function BufferScreen() {
             <Text style={styles.buttonText}>{settingsBusy ? 'Ouverture…' : 'Ouvrir les réglages'}</Text>
           </Pressable>
         ) : null}
-        {settingsFailed ? <Text accessibilityRole="alert" style={styles.error}>Impossible d’ouvrir les réglages. Ouvrez-les depuis votre téléphone, puis réessayez.</Text> : null}
+        {settingsFailed ? <Text accessibilityRole="alert" style={styles.error}>Ouverture impossible. Passez par les réglages du téléphone.</Text> : null}
       </ScrollView>
       {active ? <View style={styles.map}><BufferMap fix={state.fix} radiusM={state.radiusM}
         pharmacies={visible} onSelect={search.select} /></View> : null}
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   activeControls: { flexGrow: 0, maxHeight: '55%' },
   controls: { padding: spacing.md, gap: spacing.md },
-  field: { gap: spacing.xs },
+  field: { gap: spacing.xs, backgroundColor: colors.surface, borderRadius: radii.control, padding: spacing.md },
   body: { ...typography.small, color: colors.secondaryText },
   label: { ...typography.label, color: colors.text },
   input: { ...typography.body, minHeight: 48, minWidth: 48, padding: spacing.md, borderWidth: 1,

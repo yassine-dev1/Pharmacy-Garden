@@ -25,13 +25,13 @@ export function RouteDetails({ route, onRetry, compact = false }: { route: Route
     <View style={styles.card}>
       <Text accessibilityRole="header" style={styles.title}>Trajet en voiture</Text>
       <Text accessibilityLiveRegion="polite" style={[styles.body, route.status === 'unavailable' && styles.errorText]}>
-        {route.status === 'loading' ? 'Calcul du trajet… La fiche reste disponible.'
-          : route.status === 'ready' ? 'Durée estimée : le trafic en temps réel n’est pas pris en compte.'
-            : 'Temps indisponible. La distance et la liaison à vol d’oiseau restent affichées.'}
+        {route.status === 'loading' ? 'Calcul du trajet…'
+          : route.status === 'ready' ? 'Durée estimée hors trafic.'
+            : 'Trajet indisponible.'}
       </Text>
       {route.status === 'loading' ? <ActivityIndicator color={colors.primary} accessibilityLabel="Calcul du trajet en cours" /> : null}
       {route.reason === 'rate_limited' ? <Text style={styles.body}>
-        {seconds ? `Limite atteinte. Réessai possible dans ${seconds} s.` : 'Vous pouvez demander un nouveau trajet.'}
+        {seconds ? `Réessayez dans ${seconds} s.` : 'Vous pouvez réessayer.'}
       </Text> : null}
       {route.status === 'unavailable' ? (
         <Pressable accessibilityRole="button" disabled={disabled}
@@ -58,7 +58,7 @@ export function RouteDetails({ route, onRetry, compact = false }: { route: Route
 }
 
 const styles = StyleSheet.create({
-  card: { padding: spacing.xl, borderRadius: radii.card, backgroundColor: colors.surface, gap: spacing.md },
+  card: { padding: spacing.lg, borderRadius: radii.card, backgroundColor: colors.surface, gap: spacing.sm },
   title: { ...typography.section, color: colors.text },
   body: { ...typography.small, color: colors.secondaryText },
   errorText: { color: colors.error },

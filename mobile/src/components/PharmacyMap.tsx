@@ -54,13 +54,13 @@ export function PharmacyMap({ origin, pharmacy, pharmacyName, source, routeCoord
   const { title: userLabel, color: userColor } = getPositionMarker(source);
 
   return (
-    <View style={[styles.card, interactive && styles.interactiveCard]}>
-      <Text accessibilityRole="header" style={styles.title}>{routeCoordinates ? 'Carte · trajet en voiture' : 'Carte · à vol d’oiseau'}</Text>
+    <View style={[styles.card, compact && styles.compactCard, interactive && styles.interactiveCard]}>
+      <Text accessibilityRole="header" style={styles.title}>{routeCoordinates ? 'Carte du trajet' : 'Carte à vol d’oiseau'}</Text>
       <Text style={[styles.legend, { color: userColor }]}>{userLabel}</Text>
       <Text style={styles.legend}>Pharmacie : {pharmacyName}</Text>
       {fallback ? (
         <Text accessibilityRole="alert" style={[styles.body, styles.errorText]}>
-          {!geometry.ok ? geometry.message : 'La carte n’a pas pu être chargée. La fiche et ses boutons restent disponibles.'}
+          {!geometry.ok ? geometry.message : 'La carte ne se charge pas.'}
         </Text>
       ) : (
         <View style={interactive ? styles.interactiveFrame : styles.frame} pointerEvents={interactive ? 'auto' : 'none'}
@@ -103,7 +103,7 @@ export function PharmacyMap({ origin, pharmacy, pharmacyName, source, routeCoord
       )}
       {state.status === 'timed_out' && geometry.ok ? (
         <Text accessibilityRole="alert" style={[styles.body, styles.errorText]}>
-          La carte tarde à se charger. La fiche et ses boutons restent disponibles.
+          La carte tarde à se charger.
         </Text>
       ) : null}
       {showRetry ? (
@@ -112,19 +112,18 @@ export function PharmacyMap({ origin, pharmacy, pharmacyName, source, routeCoord
           <Text style={styles.buttonText}>Réessayer la carte</Text>
         </Pressable>
       ) : null}
-      {!compact ? <Text style={styles.caption}>{routeCoordinates ? 'Tracé routier. Aperçu non interactif.' : 'Liaison directe, sans itinéraire routier. Aperçu non interactif.'}</Text> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, padding: spacing.xl, borderRadius: radii.card, gap: spacing.md },
+  compactCard: { padding: spacing.md, gap: spacing.sm },
   interactiveCard: { flex: 1, padding: spacing.md },
   title: { ...typography.section, color: colors.text },
   legend: { ...typography.label, color: colors.primary },
   body: { ...typography.small, color: colors.secondaryText },
   errorText: { color: colors.error },
-  caption: { ...typography.caption, color: colors.secondaryText },
   frame: { height: 240, overflow: 'hidden', borderRadius: radii.control, backgroundColor: colors.mapBackground },
   interactiveFrame: { flex: 1, overflow: 'hidden', borderRadius: radii.control, backgroundColor: colors.mapBackground },
   loading: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0,
@@ -134,7 +133,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
   buttonText: { ...typography.action, color: colors.primary, textAlign: 'center', maxWidth: '100%', flexShrink: 1 },
   pressed: { backgroundColor: colors.primarySoft },
-  marker: { minWidth: 36, minHeight: 36, padding: spacing.xs, borderRadius: 999, borderWidth: 2,
+  marker: { minWidth: spacing.touch, minHeight: spacing.touch, padding: spacing.xs, borderRadius: radii.chip, borderWidth: 2,
     borderColor: colors.primary, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   selectedMarker: { backgroundColor: colors.primary, borderWidth: 3 },
   markerText: { ...typography.label, color: colors.primary, fontWeight: '700' },

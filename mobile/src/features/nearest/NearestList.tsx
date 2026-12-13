@@ -18,8 +18,7 @@ export function NearestList({ pharmacies, selectedId, onSelect, busy, lockedUnti
   }, [lockedUntil]);
   const locked = busy || lockedUntil > now;
   return <View style={styles.list}>
-    <Text accessibilityRole="header" style={styles.title}>Les pharmacies les plus proches</Text>
-    <Text style={styles.caption}>Classement à vol d’oiseau</Text>
+    <Text accessibilityRole="header" style={styles.title}>Pharmacies à proximité</Text>
     {pharmacies.map((pharmacy, index) => {
       const selected = pharmacy.id === selectedId;
       return <Pressable key={pharmacy.id} accessibilityRole="button"
@@ -37,7 +36,7 @@ export function NearestList({ pharmacies, selectedId, onSelect, busy, lockedUnti
       </Pressable>;
     })}
     {locked ? <Text accessibilityLiveRegion="polite" style={styles.caption}>
-      {busy ? 'Calcul ou actualisation en cours…' : 'Patientez un instant avant de choisir un autre trajet.'}
+      {busy ? 'Mise à jour…' : 'Patientez avant de changer de trajet.'}
     </Text> : null}
   </View>;
 }

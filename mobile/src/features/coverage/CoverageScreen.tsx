@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, Polygon } from 'react-native-maps';
 
 import { getCoverage } from '../../api/client';
@@ -11,8 +11,8 @@ import { geometryToPolygons } from './geojson';
 const REFRESH_MS = 5000;
 const COVERAGE_RADIUS_KM = 3;
 const CASABLANCA = { latitude: 33.57, longitude: -7.6, latitudeDelta: 0.3, longitudeDelta: 0.3 };
-const coveredColor = '#207a45';
-const uncoveredColor = '#bd7900';
+const coveredColor = colors.success;
+const uncoveredColor = colors.caution;
 const loadCoverage = () => getCoverage(COVERAGE_RADIUS_KM);
 
 export function CoverageScreen() {
@@ -39,11 +39,11 @@ export function CoverageScreen() {
       <MapView ref={mapRef} style={styles.map} initialRegion={CASABLANCA}>
         {uncovered.map((shape, index) => (
           <Polygon key={`uncovered-${index}`} coordinates={shape.coordinates} holes={shape.holes}
-            fillColor="rgba(189, 121, 0, 0.22)" strokeColor={uncoveredColor} strokeWidth={1} />
+            fillColor={colors.mapUncoveredFill} strokeColor={uncoveredColor} strokeWidth={1} />
         ))}
         {covered.map((shape, index) => (
           <Polygon key={`covered-${index}`} coordinates={shape.coordinates} holes={shape.holes}
-            fillColor="rgba(32, 122, 69, 0.22)" strokeColor={coveredColor} strokeWidth={1} />
+            fillColor={colors.mapCoveredFill} strokeColor={coveredColor} strokeWidth={1} />
         ))}
         {coverage?.open_pharmacies.map((pharmacy) => (
           <Marker key={pharmacy.id} coordinate={{ latitude: pharmacy.lat, longitude: pharmacy.lon }}
@@ -51,12 +51,11 @@ export function CoverageScreen() {
         ))}
       </MapView>
 
-      <View style={styles.card}>
-        <Text style={styles.eyebrow}>COUVERTURE DE GARDE</Text>
+      <ScrollView style={styles.card} contentContainerStyle={styles.legendContent}>
         {coverage ? (
           <>
             <Text style={styles.sentence}>
-              {coverage.uncovered_pct}% de la zone est à plus de {COVERAGE_RADIUS_KM} km d’une pharmacie ouverte.
+              {coverage.uncovered_pct} % de la zone à plus de {COVERAGE_RADIUS_KM} km d’une pharmacie ouverte
             </Text>
             <Text style={styles.count}>
               {coverage.open_count} pharmacie{coverage.open_count === 1 ? '' : 's'} ouverte{coverage.open_count === 1 ? '' : 's'}
@@ -65,13 +64,13 @@ export function CoverageScreen() {
         ) : <Text style={styles.count}>Chargement de la couverture…</Text>}
         <View style={styles.legendRow}>
           <View style={[styles.swatch, { backgroundColor: coveredColor }]} />
-          <Text style={styles.legend}>À moins de {COVERAGE_RADIUS_KM} km d’une pharmacie ouverte</Text>
+          <Text style={styles.legend}>À {COVERAGE_RADIUS_KM} km ou moins</Text>
         </View>
         <View style={styles.legendRow}>
           <View style={[styles.swatch, { backgroundColor: uncoveredColor }]} />
-          <Text style={styles.legend}>Aucune pharmacie ouverte à moins de {COVERAGE_RADIUS_KM} km</Text>
+          <Text style={styles.legend}>À plus de {COVERAGE_RADIUS_KM} km</Text>
         </View>
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -79,10 +78,9 @@ export function CoverageScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   map: { flex: 1 },
-  card: { position: 'absolute', left: spacing.md, right: spacing.md, bottom: spacing.md,
-    backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.lg,
-    borderWidth: 1, borderColor: colors.border, gap: spacing.xs },
-  eyebrow: { ...typography.eyebrow, color: colors.secondaryText },
+  card: { position: 'absolute', left: spacing.md, right: spacing.md, bottom: spacing.md, maxHeight: '48%',
+    backgroundColor: colors.surface, borderRadius: radii.card, borderWidth: 1, borderColor: colors.border },
+  legendContent: { padding: spacing.lg, gap: spacing.xs },
   sentence: { ...typography.action, color: colors.text },
   count: { ...typography.caption, color: colors.secondaryText, marginBottom: spacing.xs },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

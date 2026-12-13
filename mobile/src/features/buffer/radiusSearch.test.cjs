@@ -189,7 +189,7 @@ test('Écran : aide en zone vide, compteur tronqué et fiche reliée au toucher 
   const tree = flatten(BufferScreen());
   const text = tree.filter(node => node.type === 'Text').map(node => node.props.children).join(' ');
   assert.match(text, /51 pharmacies de garde dans 5 km/);
-  assert.match(text, /Liste tronquée/);
+  assert.match(text, /La carte affiche les .* pharmacies les plus proches/);
   const map = tree.find(node => node.type === 'BufferMap');
   assert.equal(map.props.pharmacies[0].id, 1);
   map.props.onSelect(1);

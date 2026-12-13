@@ -48,6 +48,7 @@ export type RecentConfirmation = {
   id: number;
   name: string;
   status: ConfirmationStatus;
+  confirmed_at?: string;
   minutes_ago: number;
 };
 
