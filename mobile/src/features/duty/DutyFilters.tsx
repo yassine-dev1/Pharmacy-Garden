@@ -7,7 +7,7 @@ export function DutyFilters({ value, onChange, disabled = false }: {
   value: NearestFilter; onChange(value: NearestFilter): void; disabled?: boolean;
 }) {
   return <View style={styles.filters} accessibilityRole="radiogroup" accessibilityLabel="Filtrer les pharmacies">
-    {([['open', 'Ouvertes maintenant'], ['24h', 'Garde 24 h']] as const).map(([filter, label]) => (
+    {([['open', 'De garde maintenant'], ['24h', 'Garde 24 h']] as const).map(([filter, label]) => (
       <Pressable key={filter} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: value === filter, disabled }}
         disabled={disabled} onPress={() => onChange(filter)}
         style={[styles.button, value === filter && styles.selected, disabled && styles.disabled]}>

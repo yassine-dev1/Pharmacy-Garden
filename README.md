@@ -130,8 +130,8 @@ L'API écoute en boucle locale par défaut. Pour un essai mobile sur réseau pri
 relancer explicitement son propre processus avec `--host 0.0.0.0` à la place de
 `--host 127.0.0.1`. Aucun réglage automatique du pare-feu n'est effectué.
 
-Sur téléphone : installer Expo Go compatible, lancer `npm start`, scanner le QR
-code et appuyer sur **Trouver la pharmacie la plus proche**. Sur émulateur : installer Android Studio,
+Sur téléphone, installer Expo Go compatible, lancer `npm start`, scanner le QR
+code et appuyer sur **Rechercher près de moi**. Sur émulateur, installer Android Studio,
 configurer le SDK et démarrer un appareil virtuel, puis lancer `npm run android`.
 Attendu : une fiche indique nom, adresse, téléphone ou « non disponible », et
 distance à vol d'oiseau. API arrêtée ou adresse incorrecte : un message dédié
@@ -141,6 +141,12 @@ complet** d'Expo Go est requis, pas seulement Fast Refresh. Redémarrer Metro
 n'est normalement pas nécessaire ; en cas de doute, Ctrl+C puis
 `npm start -- --clear`, et recharger l'application. Ces valeurs sont intégrées
 au bundle ; modifier la variable ne change pas un bundle déjà exporté.
+
+Pour les essais avec **Utiliser la position de démo** depuis l’accueil, ajouter
+`EXPO_PUBLIC_DEMO_MODE=true` dans `mobile/.env.local`, relancer Metro et recharger
+Expo Go. Le lien est masqué par défaut et s’affiche aussi après un refus de
+localisation quand on revient du résultat. Ce réglage donne accès à la position
+fixe de démo. Les données proviennent toujours de l’API configurée.
 
 Une connexion LAN peut nécessiter que le pare-feu autorise Python et Metro sur
 le réseau privé ; vérifier cela manuellement avec l'équipe, sans désactiver le

@@ -33,7 +33,7 @@ l’absence de rendu après 15 s. Sur Apple Maps, l’événement disponible ind
 que la carte est prête, avec une visibilité limitée sur le rendu des tuiles.
 Le fond de carte peut couper les zones très proches des pôles.
 
-Le filtre « Ouvertes maintenant » est sélectionné par défaut. « Garde 24 h »
+Le filtre « De garde maintenant » est sélectionné par défaut. « Garde 24 h »
 limite le résultat aux gardes actives de 24 h. La recherche part à la première
 mesure, après **600 ms** sans changement de rayon valide, à un changement de
 filtre, à un déplacement d’au moins **max(100 m, 10 % du rayon)** depuis le
