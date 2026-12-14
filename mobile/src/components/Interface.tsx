@@ -3,28 +3,41 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import type { PressableProps, StyleProp, ViewProps, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, radii, spacing, typography } from '../theme';
+import { useTheme } from '../providers/AppSettingsProvider';
+import { radii, spacing, typography } from '../theme';
 
 export function Screen({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.screen, style]}>{children}</SafeAreaView>;
+  const { theme } = useTheme();
+  return (
+    <SafeAreaView edges={['bottom', 'left', 'right']}
+      style={[styles.screen, { backgroundColor: theme.colors.background }, style]}>
+      {children}
+    </SafeAreaView>
+  );
 }
 
 export function Panel({ style, ...props }: ViewProps) {
-  return <View {...props} style={[styles.panel, style]} />;
+  const { theme } = useTheme();
+  return <View {...props} style={[styles.panel,
+    { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }, style]} />;
 }
 
 export function StatePanel({ title, detail, tone = 'neutral', style }: {
   title: string; detail?: string; tone?: 'neutral' | 'error' | 'loading'; style?: StyleProp<ViewStyle>;
 }) {
+  const { theme } = useTheme();
   const failed = tone === 'error';
   return (
-    <Panel style={[style, failed && styles.error]} accessibilityRole={failed ? 'alert' : undefined}
+    <Panel style={[style, failed && { backgroundColor: theme.colors.errorSurface,
+      borderColor: theme.colors.error }]} accessibilityRole={failed ? 'alert' : undefined}
       accessibilityLiveRegion={failed ? 'assertive' : 'polite'}>
       <View style={styles.statusHeading}>
-        {tone === 'loading' ? <ActivityIndicator color={colors.primary} /> : null}
-        <Text accessibilityRole="header" style={[styles.statusTitle, failed && styles.errorText]}>{title}</Text>
+        {tone === 'loading' ? <ActivityIndicator color={theme.colors.primary} /> : null}
+        <Text accessibilityRole="header"
+          style={[styles.statusTitle, { color: failed ? theme.colors.error : theme.colors.text }]}>{title}</Text>
       </View>
-      {detail ? <Text style={[styles.detail, failed && styles.errorText]}>{detail}</Text> : null}
+      {detail ? <Text style={[styles.detail,
+        { color: failed ? theme.colors.error : theme.colors.textSecondary }]}>{detail}</Text> : null}
     </Panel>
   );
 }
@@ -36,35 +49,33 @@ type ActionProps = Omit<PressableProps, 'children' | 'style'> & {
 
 export function ActionButton({ title, variant = 'primary', busy = false, spinner = false,
   disabled, style, accessibilityState, ...props }: ActionProps) {
+  const { theme } = useTheme();
+  const c = theme.colors;
+  const tone = variant === 'primary'
+    ? { backgroundColor: c.primary, borderColor: c.primary }
+    : { backgroundColor: c.surface, borderColor: variant === 'outline' ? c.primary : c.border };
+  const textColor = disabled ? c.disabledText : variant === 'primary' ? c.onPrimary : c.primary;
   return (
     <Pressable {...props} accessibilityRole={props.accessibilityRole ?? 'button'} disabled={disabled}
       accessibilityState={{ ...accessibilityState, disabled: !!disabled, busy }}
-      style={({ pressed }) => [styles.action, styles[variant], style,
-        pressed && (variant === 'primary' ? styles.primaryPressed : styles.otherPressed), disabled && styles.disabled]}>
-      {spinner && busy ? <ActivityIndicator color={disabled ? colors.disabledText : colors.surface} /> : null}
-      <Text style={[styles.actionText, variant === 'primary' && styles.onPrimary, disabled && styles.disabledText]}>{title}</Text>
+      style={({ pressed }) => [styles.action, tone, style,
+        pressed && (variant === 'primary' ? { backgroundColor: c.primaryPressed, borderColor: c.primaryPressed }
+          : { backgroundColor: c.primarySoft }), disabled && { backgroundColor: c.disabledBackground,
+          borderColor: c.disabledText }]}>
+      {spinner && busy ? <ActivityIndicator color={textColor} /> : null}
+      <Text style={[styles.actionText, { color: textColor }]}>{title}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  panel: { borderRadius: radii.card, backgroundColor: colors.surface, padding: spacing.lg, gap: spacing.md },
-  error: { backgroundColor: colors.errorSurface, borderWidth: 1, borderColor: colors.error },
+  screen: { flex: 1 },
+  panel: { borderRadius: radii.card, borderWidth: 1, padding: spacing.xl, gap: spacing.md },
   statusHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  statusTitle: { ...typography.section, color: colors.text, flexShrink: 1 },
-  detail: { ...typography.small, color: colors.secondaryText, flexShrink: 1 },
-  errorText: { color: colors.error },
+  statusTitle: { ...typography.section, flexShrink: 1 },
+  detail: { ...typography.small, flexShrink: 1 },
   action: { minHeight: spacing.touch, minWidth: spacing.touch, paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md, borderRadius: radii.control, borderWidth: 1, gap: spacing.sm,
     alignItems: 'center', justifyContent: 'center', flexDirection: 'row' },
-  primary: { backgroundColor: colors.primary, borderColor: colors.primary },
-  outline: { backgroundColor: colors.surface, borderColor: colors.primary },
-  quiet: { backgroundColor: colors.surface, borderColor: colors.border },
-  primaryPressed: { backgroundColor: colors.primaryPressed, borderColor: colors.primaryPressed },
-  otherPressed: { backgroundColor: colors.primarySoft },
-  actionText: { ...typography.action, color: colors.primary, textAlign: 'center', flexShrink: 1, maxWidth: '100%' },
-  onPrimary: { color: colors.surface },
-  disabled: { backgroundColor: colors.disabledBackground, borderColor: colors.disabledText },
-  disabledText: { color: colors.disabledText },
+  actionText: { ...typography.action, textAlign: 'center', flexShrink: 1, maxWidth: '100%' },
 });
