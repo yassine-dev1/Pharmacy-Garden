@@ -51,8 +51,8 @@ export function StatusScreen() {
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
-        <Text accessibilityRole="header" style={styles.title}>Pharmacies ouvertes</Text>
-        <Text style={styles.subtitle}>{pharmacies.length} pharmacie{pharmacies.length === 1 ? ' ouverte' : 's ouvertes'}</Text>
+        <Text accessibilityRole="header" style={styles.title}>Pharmacies de garde</Text>
+        <Text style={styles.subtitle}>{pharmacies.length} pharmacie{pharmacies.length === 1 ? '' : 's'} de garde</Text>
       </View>
       {error ? <ErrorBanner message={error} /> : null}
       {notice ? <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text> : null}
@@ -61,7 +61,7 @@ export function StatusScreen() {
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { void onRefresh(); }} />}
-        ListEmptyComponent={data ? <Text style={styles.empty}>Aucune pharmacie ouverte. Balayez vers le bas pour actualiser.</Text> : undefined}
+        ListEmptyComponent={data ? <Text style={styles.empty}>Aucune pharmacie de garde. Balayez vers le bas pour actualiser.</Text> : undefined}
         renderItem={({ item }) => (
           <View style={styles.card}>
             <Text style={styles.name}>{item.name}</Text>

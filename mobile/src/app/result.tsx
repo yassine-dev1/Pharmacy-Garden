@@ -57,7 +57,7 @@ export default function ResultScreen() {
             <ConfirmationPanel key={`${state.searchId}:${first.id}`} pharmacyId={first.id} onAccepted={acceptedConfirmation} />
           </>
         ) : (
-          <StatePanel style={styles.panel} title={state.filter === '24h' ? 'Aucune garde de 24 h trouvée' : 'Aucune pharmacie ouverte trouvée'}
+          <StatePanel style={styles.panel} title={state.filter === '24h' ? 'Aucune garde de 24 h trouvée' : 'Aucune pharmacie de garde trouvée'}
             detail="Réessayez dans un instant." />
         )}
 

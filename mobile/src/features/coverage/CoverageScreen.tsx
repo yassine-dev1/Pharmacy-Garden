@@ -55,10 +55,10 @@ export function CoverageScreen() {
         {coverage ? (
           <>
             <Text style={styles.sentence}>
-              {coverage.uncovered_pct} % de la zone à plus de {COVERAGE_RADIUS_KM} km d’une pharmacie ouverte
+              {coverage.uncovered_pct} % de la zone à plus de {COVERAGE_RADIUS_KM} km d’une pharmacie de garde
             </Text>
             <Text style={styles.count}>
-              {coverage.open_count} pharmacie{coverage.open_count === 1 ? '' : 's'} ouverte{coverage.open_count === 1 ? '' : 's'}
+              {coverage.open_count} pharmacie{coverage.open_count === 1 ? '' : 's'} de garde
             </Text>
           </>
         ) : <Text style={styles.count}>Chargement de la couverture…</Text>}

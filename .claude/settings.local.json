@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(git log --oneline -6 feature/demo-casablanca-osm; Write-Output \"===merged?===\"; git merge-base --is-ancestor 8b6cedc main; Write-Output \"casablanca in main: $LASTEXITCODE\"; git merge-base --is-ancestor 04409c1 main; Write-Output \"demo-confirmations in main: $LASTEXITCODE\")",
+      "PowerShell(foreach \\($b in @\\(\"feature/slice-c-nearest\",\"feature/slice-c-actions\",\"feature/slice-c-map\",\"feature/slice-c-route\",\"feature/slice-c-ui\"\\)\\) { $tip = git rev-parse --short $b; $inMain = git merge-base --is-ancestor $b main; Write-Output \"$b \\($tip\\) in main: $LASTEXITCODE\" })"
+    ]
+  }
+}
