@@ -1,0 +1,42 @@
+{
+  "app": {
+    "name": "PharmaClick"
+  },
+  "home": {
+    "title": "Trouver une pharmacie de garde",
+    "pharmacyCount": "Nombre de pharmacies",
+    "searchButton": "Rechercher près de moi",
+    "searching": "Recherche en cours…",
+    "locationNote": "Votre position sera demandée au lancement.",
+    "mapSessionExpired": "La carte est indisponible. Lancez une recherche.",
+    "demoSearch": "Utiliser la position de démo",
+    "limitError": "Saisissez un nombre entier de 1 à {{max}}.",
+    "decreaseCount": "Diminuer le nombre de pharmacies",
+    "increaseCount": "Augmenter le nombre de pharmacies",
+    "countLabel": "Nombre de pharmacies, de 1 à {{max}}",
+    "links": {
+      "reportsTitle": "Pharmacies et signalements",
+      "reportsDetail": "Consulter les signalements récents",
+      "coverageTitle": "Carte de couverture",
+      "coverageDetail": "Voir les zones proches d’une garde",
+      "bufferTitle": "Zone autour de moi",
+      "bufferDetail": "Voir les pharmacies dans un rayon"
+    }
+  },
+  "duty": {
+    "groupLabel": "Filtrer les pharmacies",
+    "openNow": "De garde maintenant",
+    "open24h": "Garde 24h"
+  },
+  "settings": {
+    "title": "Paramètres",
+    "open": "Ouvrir les paramètres",
+    "close": "Fermer les paramètres",
+    "language": "Langue",
+    "french": "Français",
+    "arabic": "العربية",
+    "appearance": "Apparence",
+    "light": "Clair",
+    "dark": "Sombre"
+  }
+}

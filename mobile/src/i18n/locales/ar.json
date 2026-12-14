@@ -1,0 +1,42 @@
+{
+  "app": {
+    "name": "PharmaClick"
+  },
+  "home": {
+    "title": "العثور على صيدلية حراسة",
+    "pharmacyCount": "عدد الصيدليات",
+    "searchButton": "ابحث بالقرب مني",
+    "searching": "جارٍ البحث…",
+    "locationNote": "سيُطلب موقعك عند بدء البحث.",
+    "mapSessionExpired": "الخريطة غير متاحة. ابدأ بحثًا.",
+    "demoSearch": "استخدام الموقع التجريبي",
+    "limitError": "أدخل عددًا صحيحًا من 1 إلى {{max}}.",
+    "decreaseCount": "تقليل عدد الصيدليات",
+    "increaseCount": "زيادة عدد الصيدليات",
+    "countLabel": "عدد الصيدليات، من 1 إلى {{max}}",
+    "links": {
+      "reportsTitle": "الصيدليات والبلاغات",
+      "reportsDetail": "عرض البلاغات الحديثة",
+      "coverageTitle": "خريطة التغطية",
+      "coverageDetail": "عرض المناطق القريبة من حراسة",
+      "bufferTitle": "المنطقة حولي",
+      "bufferDetail": "عرض الصيدليات ضمن نطاق"
+    }
+  },
+  "duty": {
+    "groupLabel": "تصفية الصيدليات",
+    "openNow": "في حراسة الآن",
+    "open24h": "حراسة 24 ساعة"
+  },
+  "settings": {
+    "title": "الإعدادات",
+    "open": "فتح الإعدادات",
+    "close": "إغلاق الإعدادات",
+    "language": "اللغة",
+    "french": "Français",
+    "arabic": "العربية",
+    "appearance": "المظهر",
+    "light": "فاتح",
+    "dark": "داكن"
+  }
+}
