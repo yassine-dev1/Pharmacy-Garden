@@ -1,27 +1,245 @@
 # Night Pharmacy Finder
 
-Une API FastAPI et une application mobile React Native, Expo et TypeScript pour
-les trois slices. L'API propose `GET /health`, la recherche nearest et les trajets
-de la Slice C, ainsi que les confirmations et la couverture de la Slice B. Le
-mobile recherche depuis la position actuelle, demandée au clic,
-ou depuis une position de démo choisie explicitement. Il propose les filtres
-Open now / Garde 24 h et conserve jusqu’à la limite choisie (1 à 10, 3 par
-défaut) en mémoire. La fiche propose le composeur, l’itinéraire externe Google
-Maps et le partage WhatsApp. Elle affiche aussi une carte d’aperçu
-avec la liaison à vol d'oiseau entre la position de recherche et la pharmacie.
-c3 calcule séparément un trajet voiture OSRM et garde cette liaison en repli.
-Le contrôle `/health` ne vérifie ni PostgreSQL ni Kafka et ne nécessite pas Docker.
+**Application mobile géolocalisée de recherche de pharmacies de garde au Maroc.**
 
-**Avant de contribuer, lire [l'architecture commune](docs/architecture.md)**,
-le [brief](docs/saydaliya.md) et le [contrat de données](docs/data-contract.md).
-Les fichiers prévus dans l'architecture ne doivent pas être créés à l'avance.
+Night Pharmacy Finder aide les utilisateurs à trouver une pharmacie de garde à
+proximité, à consulter ses coordonnées et à préparer leur déplacement. Ce projet
+étudiant, réalisé en équipe de trois, associe recherche géospatiale, traitement
+asynchrone des événements et cartographie mobile.
 
-La fiche, la liste numérotée, les filtres 24 h et le passage local après un
-signalement sont décrits dans [le guide des résultats mobiles](docs/mobile-results.md),
-avec les limites du 202, les tests et la procédure sur téléphone.
+[Fonctionnalités](#fonctionnalités) · [Technologies](#technologies-et-outils) ·
+[Architecture](#architecture) · [Conception](#conception) ·
+[Démarrage rapide](#démarrage-rapide) · [Performances](#performances)
 
-Le [guide d’import OpenStreetMap](docs/import-real-osm.md) décrit la base séparée
-`pharmacy_real` et la prévisualisation des pharmacies de Casablanca–Mohammédia.
+> **État du projet.** La démonstration utilise des gardes simulées dans une base
+> et un Kafka dédiés. Les pharmacies peuvent provenir d'OpenStreetMap, mais leur
+> présence dans le catalogue ne garantit pas une garde réelle. Le pilote de
+> saisie vérifiée des gardes nécessite des informations à jour et autorisées.
+
+## Fonctionnalités
+
+- **Recherche de proximité** — géolocalisation au premier plan, classement des
+  pharmacies de garde par distance à vol d'oiseau, filtre des gardes de 24 h.
+- **Fiche et itinéraire** — adresse, téléphone si disponible, trajet en voiture
+  avec OSRM, durée estimée hors trafic, navigation Google Maps et partage WhatsApp.
+- **Signalements communautaires** — remontées « ouverte » ou « fermée »,
+  traitement asynchrone par Kafka et consultation des confirmations récentes.
+- **Carte interactive** — repères des pharmacies et visualisation du trajet
+  sélectionné.
+- **Zone autour de moi** — cercle à rayon configurable, suivi de position au
+  premier plan et identification des pharmacies de garde à l'intérieur du cercle.
+- **Couverture géographique** — visualisation des zones couvertes par les
+  pharmacies de garde à partir de calculs spatiaux.
+- **Personnalisation** — interface française et arabe, thèmes clair et sombre.
+
+## Technologies et outils
+
+| Domaine | Technologies | Utilisation |
+|---|---|---|
+| Application mobile | React Native, React, Expo SDK 58, TypeScript, Expo Router | Interface Android/iOS et navigation |
+| Localisation et cartes | Expo Location, react-native-maps | GPS, repères, buffer dynamique et trajets |
+| API | Python, FastAPI, Uvicorn, Pydantic | Routes HTTP, validation des paramètres et réponses JSON/GeoJSON |
+| Base géospatiale | PostgreSQL 16, PostGIS 3.4, Psycopg | Stockage, gardes actives, KNN, index GiST et requêtes spatiales |
+| Événements | Apache Kafka 3.8, confluent-kafka | Publication et consommation des gardes et signalements |
+| Données et routage | OpenStreetMap, OSRM | Catalogue des officines et calcul d'itinéraires |
+| Infrastructure | Docker Compose | Services locaux et environnements de démo/test isolés |
+| Qualité et performance | unittest, Node.js Test Runner, TypeScript, EXPLAIN (ANALYZE, BUFFERS) | Contrôles, intégration et benchmark PostGIS |
+| Collaboration | Git, GitHub, pull requests | Travail par fonctionnalité et intégration en équipe |
+
+## Architecture
+
+![Architecture haut niveau de Night Pharmacy Finder](docs/architecture-night-pharmacy-finder.png)
+
+L'application mobile échange avec une API FastAPI commune. Deux parcours
+structurent le traitement des données.
+
+- **Lecture synchrone** — l'API consulte PostgreSQL/PostGIS pour la recherche
+  nearest, le rayon, les confirmations et la couverture. Elle interroge OSRM
+  séparément pour le trajet de la pharmacie sélectionnée.
+- **Écriture asynchrone** — les planifications de garde et les signalements
+  transitent par les topics Kafka `duty-rota` et `confirmations`. Leurs
+  consommateurs enregistrent les événements en PostgreSQL. Chaque topic possède
+  trois partitions, avec une réplication de 1 dans cette installation locale.
+  La clé `pharmacy_id` conserve les événements d'une officine sur la même partition.
+
+La vue SQL `v_open_now` centralise les règles métier. La réponse HTTP 202 d'un
+signalement indique son acceptation par Kafka, avant son traitement en base.
+Voir [l'architecture commune](docs/architecture.md) et le [contrat HTTP](docs/api-contract.md).
+
+## Conception
+
+### Modèle conceptuel géospatial (GeoUML)
+
+![Diagramme GeoUML des pharmacies de garde](docs/geouml_pharmacies_de_garde.png)
+
+Les données persistent dans trois tables principales.
+
+| Table | Rôle |
+|---|---|
+| `pharmacies` | Catalogue, identité OSM, coordonnées géographiques WGS84, adresse et téléphone |
+| `duty_rota` | Périodes de garde, dates UTC et provenance |
+| `confirmations` | Signalements horodatés ouverts/fermés, identifiant événement UUID |
+
+Une officine apparaît dans `v_open_now` lorsqu'une garde est active et que son
+dernier signalement des 60 dernières minutes ne l'exclut pas. Le badge 24 h
+correspond à une garde active d'une durée exacte de 24 heures.
+
+La recherche utilise le classement spatial KNN (`<->`) sur le type
+`geography`, avec un index GiST disponible. `ST_DWithin` filtre les officines
+selon un rayon et `ST_Buffer`, `ST_Union` et `ST_Difference` calculent les
+zones de couverture. La position utilisateur reste en mémoire dans l'application.
+Les détails des schémas et événements figurent dans le [contrat de données](docs/data-contract.md).
+
+## Démarrage rapide
+
+### 1. Prérequis
+
+- Python 3.12 ou version plus récente.
+- Node.js 22 à partir de 22.13, ou Node.js 24 à partir de 24.3, avec npm.
+- Docker avec Docker Compose.
+- Expo Go compatible SDK 58, ou un émulateur Android.
+
+Depuis la racine du dépôt, créer l'environnement Python et installer les dépendances :
+
+```bash
+python scripts/dev.py setup
+```
+
+### 2. Préparer la démonstration isolée
+
+Le projet de démo `night-pharmacy-demo-casablanca` utilise PostgreSQL sur le port
+55432 et Kafka sur le port 59092. Démarrer Docker, puis initialiser ses services.
+
+**Windows (PowerShell)**
+
+```powershell
+.\.venv\Scripts\python.exe -B demo/realistic.py start
+```
+
+**Linux / macOS**
+
+```bash
+.venv/bin/python -B demo/realistic.py start
+```
+
+Ouvrir ensuite des terminaux distincts depuis la racine du dépôt.
+
+| Terminal | Commande | Rôle |
+|---|---|---|
+| 1 | `python scripts/dev.py duty-consumer` | Consommateur des gardes |
+| 2 | `python scripts/dev.py confirmations-consumer` | Consommateur des signalements |
+| 3 | `python scripts/dev.py seed` | Import des officines fictives et génération des gardes simulées |
+| 4 | `python scripts/dev.py back` | API FastAPI sur le port 8001 |
+| 5 | `python scripts/dev.py expo` | Installation mobile si nécessaire, configuration de l'URL API locale et démarrage Expo |
+
+Exécuter le terminal 3 une fois les consommateurs lancés, sur une démo vide ou
+contenant déjà ce même jeu fictif. Les utilisateurs d'une démo OSM existante
+peuvent utiliser la commande `refresh` pour renouveler les gardes, sans
+remplacer leur catalogue. Le [guide de démo](docs/demo-realistic.md) décrit le
+renouvellement et le retrait du projet dédié.
+
+### 3. Ouvrir l'application
+
+Sur le téléphone, se connecter au même réseau privé que le PC, puis scanner le
+QR code d'Expo Go. Lancer une recherche et vérifier la fiche, la carte et les
+signalements. Le contrôle de l'API est disponible sur
+`http://localhost:8001/health` depuis le PC.
+
+Le lanceur Expo renseigne l'adresse LAN dans `mobile/.env.local`. Pour un
+émulateur Android Studio, utiliser `http://10.0.2.2:8001`. La configuration
+manuelle du mobile utilise les variables suivantes :
+
+```dotenv
+EXPO_PUBLIC_API_URL=http://<IP_LAN_DU_PC>:8001
+EXPO_PUBLIC_DEMO_MODE=true
+```
+
+La seconde variable propose la position fixe de démonstration. Redémarrer
+Expo après une modification de la configuration. Garder les secrets de
+PostgreSQL et Kafka côté serveur et utiliser le HTTP local sur un réseau privé.
+
+> Pour les données classiques du projet, le service `docker compose --profile
+> tools run --rm seed` réinitialise les tables et efface leurs données. Pour
+> conserver une installation existante, suivre les procédures de migration et de
+> sauvegarde dans le guide détaillé ci-dessous.
+
+## Performances
+
+Le benchmark utilise la requête SQL de recherche partagée avec l'API, avec et
+sans index GiST, sur **1 000, 10 000 et 100 000 pharmacies fictives**, dans un
+environnement PostgreSQL/PostGIS jetable.
+
+À titre d'exemple, le rapport du 3 décembre 2026 indique pour 100 000 pharmacies,
+50 % de gardes actives, filtre `open`, position centrale et limite 3 :
+
+| Temps médian | Avec GiST | Sans GiST |
+|---|---:|---:|
+| Requête mesurée côté client | 11,576 ms | 80,461 ms |
+| Exécution côté serveur (EXPLAIN ANALYZE) | 12,156 ms | 86,361 ms |
+
+Ces mesures dépendent du jeu de données, du plan d'exécution et de la machine.
+Le rapport détaille également les scénarios où le planificateur n'utilise pas
+l'index.
+
+```bash
+python scripts/dev.py benchmark
+```
+
+Consulter [les résultats et plans EXPLAIN](benchmarks/RESULTS.md). Relancer le
+benchmark remplace ce rapport après réussite de l'essai et du nettoyage.
+
+## Organisation du dépôt
+
+```text
+backend/      API FastAPI et fonctionnalités métier
+mobile/       Application React Native / Expo
+load/         Import OSM, simulateur et consommateur de gardes
+confirm/      Producteur de test, consommateur et fraîcheur des signalements
+zones/        Calcul des zones de couverture
+sql/          Schéma, migrations numérotées et seeds
+queries/      Requêtes spatiales partagées
+demo/         Démonstrations et scripts dédiés
+scripts/      Lanceur de développement
+tests/        Tests unitaires et intégration isolée
+benchmarks/   Mesures et plans d'exécution PostGIS
+docs/         Architecture, conception et guides de contribution
+```
+
+## Tests et documentation
+
+Contrôles mobiles depuis `mobile/` :
+
+```bash
+npm ci
+npm run typecheck
+npm run check:expo
+npx expo-doctor
+```
+
+Les tests API et d'intégration utilisent les procédures du guide détaillé.
+
+| Document | Contenu |
+|---|---|
+| [Architecture commune](docs/architecture.md) | Organisation et règles de contribution, à lire avant toute modification |
+| [Brief](docs/saydaliya.md) | Objectifs des trois slices |
+| [Contrat de données](docs/data-contract.md) et [contrat API](docs/api-contract.md) | Règles SQL, Kafka et interfaces HTTP |
+| [Démo isolée](docs/demo-realistic.md) | Initialisation, renouvellement, consommateurs et retrait |
+| [Import des pharmacies OSM](docs/import-real-osm.md) et [pilote de gardes](docs/pilote-gardes-manuelles.md) | Préparation des données réelles et de leur provenance |
+| [Résultats mobiles](docs/mobile-results.md), [buffer](docs/position-buffer.md) et [Slice B](docs/slice-b.md) | Fonctionnement, limites et essais |
+
+Les données cartographiques sont créditées à
+[© contributeurs OpenStreetMap](https://www.openstreetmap.org/copyright),
+sous licence ODbL. Les calculs de trajet sont fournis par OSRM. Le serveur public
+OSRM reçoit l'origine et la destination et conserve ses propres journaux.
+
+## Guide de développement détaillé
+
+<details>
+<summary>Installation avancée, expériences par fonctionnalité, migrations SQL et tests</summary>
+
+Les sections suivantes conservent les procédures techniques et les observations
+des étapes précédentes. Pour démarrer une nouvelle démo, privilégier le lanceur
+du démarrage rapide.
 
 ## Prérequis
 
@@ -892,8 +1110,10 @@ Il contient les commandes de retrait protégé, de connexion de l'API et d'essai
 avec c1–c3 dans un worktree détaché, ainsi que le budget mémoire et les tests.
 Les fichiers OSM réels restent locaux et ignorés par Git. Les numéros importés
 sont potentiellement réels : **ne jamais appeler pendant les tests**.
-La provenance visible reste à décider en équipe ; ce lot ne modifie ni l'API,
-ni le mobile, ni les SQL historiques. Aucun téléchargement réel n'est automatique.
+L’API lancée par le script protégé indique au mobile d’afficher **Gardes simulées**.
+Pour la démo publique, utiliser les officines fictives et relancer `refresh` avant
+la présentation. Le test d’intégration du guide vérifie la recherche avant et
+après expiration sur une base jetable.
 ## Configuration minimale Expo
 
 Le projet suit l'installation manuelle officielle d'Expo Router, sans exemples
@@ -906,3 +1126,5 @@ personnalisé ou ressource graphique n'est nécessaire à ce socle.
 Références officielles : [installation Expo Router](https://docs.expo.dev/router/installation/),
 [variables Expo](https://docs.expo.dev/guides/environment-variables/),
 [premiers pas FastAPI](https://fastapi.tiangolo.com/tutorial/first-steps/).
+
+</details>
